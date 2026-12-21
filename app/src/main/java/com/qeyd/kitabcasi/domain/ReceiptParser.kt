@@ -19,8 +19,9 @@ object ReceiptParser {
     private val sumWords = Regex("""\bc[ea9o]m[i1l]\b|toplam|\btotal\b|всего""")
     // Vergi, qalıq, endirim, verilən nağd pul və cədvəl başlıqları yekun deyil
     private val skipWords = Regex(
-        """\b[ea9o]dv\b|vergi|\bvat\b|\btax\b|ндс|qal[i1l]q|qaytar|change|сдача|endirim|discount|скидка|sub ?total|\bara\b|bonus|n[a9]gd(?!s)|\bcash\b|наличн|qiym[ea9o]t|miqdar|\bprice\b|\bqty\b""",
+        """\b[ea9o0]?dv\b|\d ?%|vergi|\bvat\b|\btax\b|ндс|qal[i1l]q|qaytar|change|сдача|endirim|discount|скидка|sub ?total|\bara\b|bonus|n[a9]gd(?!s)|\bcash\b|наличн|qiym[ea9o]t|miqdar|\bprice\b|\bqty\b""",
     )
+    private val onlyAmount = Regex("""[\d\s.,:=*₼$€]*(azn|manat|man|m|usd|eur|rub)?[\d\s.,:=*₼$€]*""")
     private val amount = Regex("""(?<![\d.,:/-])(\d{1,3}(?:[ .,]\d{3})+|\d{1,7})[.,] ?(\d{2})(?![\d:/%]|[.,]\d| ?%)""")
 
     fun findTotal(lines: List<OcrLine>): ReceiptTotal? {
@@ -28,9 +29,9 @@ object ReceiptParser {
         fun search(words: Regex): Long? = rows.indices.mapNotNull { i ->
             val row = rows[i]
             if (!words.containsMatchIn(row) || skipWords.containsMatchIn(row)) null
-            // Məbləğ bəzən növbəti sətirdə tək yazılır
-            else amounts(row).maxOrNull() ?: rows.getOrNull(i + 1)
-                ?.takeUnless { skipWords.containsMatchIn(it) }?.let { amounts(it).maxOrNull() }
+            // Məbləğ bəzən növbəti sətirdə tək yazılır (yanında başqa söz olmamalıdır)
+            else amounts(row).maxOrNull() ?: rows.getOrNull(i + 1)?.takeIf { onlyAmount.matches(it) }
+                ?.let { amounts(it).maxOrNull() }
         }.maxOrNull()
 
         (search(finalWords) ?: search(sumWords))?.let { return ReceiptTotal(it, sure = true) }

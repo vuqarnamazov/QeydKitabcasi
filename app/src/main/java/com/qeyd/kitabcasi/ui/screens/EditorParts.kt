@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.rememberScrollState
@@ -72,17 +73,21 @@ fun EditorFrame(
             },
         )
     },
+    // Düymə aşağı paneldədir ki, mesaj onu örtməsin (mesaj düymənin üstündə çıxır)
+    bottomBar = {
+        GlowButton(
+            stringResource(R.string.save),
+            Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
+            enabled = canSave && !busy, onClick = onSave,
+        )
+    },
     snackbarHost = { SnackbarHost(LocalSnackbar.current) },
 ) { padding ->
-    Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
+    Column(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp), content = content,
-        )
-        GlowButton(
-            stringResource(R.string.save), Modifier.fillMaxWidth().padding(16.dp),
-            enabled = canSave && !busy, onClick = onSave,
         )
     }
 }
