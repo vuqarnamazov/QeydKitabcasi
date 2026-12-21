@@ -18,15 +18,14 @@ jobs:
       - name: Setup Gradle
         uses: gradle/gradle-build-action@v3
       - name: Build release APK
-        working-directory: QeydKitabcasi
         run: ./gradlew assembleRelease
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: QeydKitabcasi/app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/release/*.apk
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: QeydKitabcasi/app/build/outputs/apk/release/*.apk
+          files: app/build/outputs/apk/release/*.apk
