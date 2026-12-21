@@ -139,6 +139,11 @@
     <string name="time_is_up">Vaxt çatdı</string>
     <string name="missed">Telefon söndürülü olanda vaxtı keçib</string>
     <string name="stop">Dayandır</string>
+    <string name="scan_receipt">Qəbzi skan et</string>
+    <string name="scan_added">Xərclərə yazıldı: %1$s</string>
+    <string name="scan_check">Yekun sözü tapılmadı. Məbləği yoxlayıb saxlayın.</string>
+    <string name="scan_not_found">Məbləğ oxunmadı. Özünüz yazın.</string>
+    <string name="edit">Düzəlt</string>
     <string name="snooze">10 dəqiqə sonra</string>
     <string name="channel_ringing">Çalan xəbərdarlıqlar</string>
     <string name="channel_plain">Xəbərdarlıqlar</string>

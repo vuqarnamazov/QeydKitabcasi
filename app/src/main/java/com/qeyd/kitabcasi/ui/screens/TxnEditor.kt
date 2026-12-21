@@ -1,11 +1,6 @@
 package com.qeyd.kitabcasi.ui.screens
 
-import android.content.ActivityNotFoundException
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -38,14 +33,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qeyd.kitabcasi.R
-import com.qeyd.kitabcasi.app
 import com.qeyd.kitabcasi.data.Categories
 import com.qeyd.kitabcasi.data.Txn
 import com.qeyd.kitabcasi.data.TxnType
@@ -58,6 +51,7 @@ import com.qeyd.kitabcasi.ui.LocalCurrency
 import com.qeyd.kitabcasi.ui.MainViewModel
 import com.qeyd.kitabcasi.ui.ReceiptImage
 import com.qeyd.kitabcasi.ui.categoryName
+import com.qeyd.kitabcasi.ui.rememberPhotoSource
 import com.qeyd.kitabcasi.ui.repeatName
 
 /** Yeni əməliyyat (id = 0) və ya mövcudun redaktəsi. */
@@ -65,15 +59,17 @@ import com.qeyd.kitabcasi.ui.repeatName
 fun TxnEditor(vm: MainViewModel, id: Long, onClose: () -> Unit) {
     val list = vm.txns.collectAsStateWithLifecycle().value ?: return Loading()
     val old = remember(id) { list.firstOrNull { it.id == id } }
+    // Skandan gələn dəyərlər bir dəfə istifadə olunur
+    val draft = remember { vm.draft.takeIf { id == 0L }.also { vm.draft = null } }
     val busy by vm.busy.collectAsStateWithLifecycle()
 
     var type by rememberSaveable { mutableStateOf(old?.type ?: TxnType.EXPENSE) }
-    var amount by rememberSaveable { mutableStateOf(old?.let { amountToInput(it.amount) }.orEmpty()) }
+    var amount by rememberSaveable { mutableStateOf((old?.amount ?: draft?.amount)?.let(::amountToInput).orEmpty()) }
     var category by rememberSaveable { mutableStateOf(old?.category ?: Categories.GENERAL) }
     var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
     var time by rememberSaveable { mutableLongStateOf(old?.time ?: System.currentTimeMillis()) }
     var repeat by rememberSaveable { mutableStateOf(old?.repeat ?: Repeat.NONE) }
-    var receipt by rememberSaveable { mutableStateOf(old?.receipt.orEmpty()) }
+    var receipt by rememberSaveable { mutableStateOf(old?.receipt ?: draft?.receipt.orEmpty()) }
     var askCategory by remember { mutableStateOf(false) }
 
     BackHandler(onBack = onClose)
@@ -127,7 +123,11 @@ fun TxnEditor(vm: MainViewModel, id: Long, onClose: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Labeled(stringResource(R.string.receipt)) { ReceiptField(vm, receipt) { receipt = it } }
+        Labeled(stringResource(R.string.receipt)) { ReceiptField(vm, receipt) { file, total ->
+            receipt = file
+            // İstifadəçinin yazdığı məbləğ dəyişdirilmir
+            if (total != null && amount.isBlank()) amount = amountToInput(total)
+        } }
     }
 
     if (askCategory) TextDialog(
@@ -152,35 +152,24 @@ private fun TypeSwitch(type: TxnType, onChange: (TxnType) -> Unit) {
 
 /** Qəbz: qalereyadan seç və ya kamera ilə çək; toxunanda böyük açılır. */
 @Composable
-private fun ReceiptField(vm: MainViewModel, receipt: String, onChange: (String) -> Unit) {
-    val context = LocalContext.current
-    var cameraUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+private fun ReceiptField(vm: MainViewModel, receipt: String, onChange: (String, Long?) -> Unit) {
     var preview by remember { mutableStateOf(false) }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) vm.importReceipt(uri, onChange)
-    }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        cameraUri?.takeIf { taken }?.let { vm.importReceipt(it, onChange) }
-    }
+    val source = rememberPhotoSource(vm) { vm.importReceipt(it, onChange) }
     if (receipt.isNotBlank()) {
         ReceiptImage(
             receipt, 800,
             Modifier.fillMaxWidth().height(160.dp).clip(MaterialTheme.shapes.medium).clickable { preview = true },
         )
-        TextButton({ onChange("") }) { Text(stringResource(R.string.remove)) }
+        TextButton({ onChange("", null) }) { Text(stringResource(R.string.remove)) }
     } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(
-            { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            source.gallery,
             Modifier.weight(1f),
         ) {
             Icon(Icons.Outlined.PhotoLibrary, null, Modifier.padding(end = 8.dp))
             Text(stringResource(R.string.gallery), maxLines = 1)
         }
-        OutlinedButton({
-            val uri = context.app.files.newCameraUri()
-            cameraUri = uri
-            try { camera.launch(uri) } catch (_: ActivityNotFoundException) { vm.message(R.string.no_camera) }
-        }, Modifier.weight(1f)) {
+        OutlinedButton(source.camera, Modifier.weight(1f)) {
             Icon(Icons.Outlined.PhotoCamera, null, Modifier.padding(end = 8.dp))
             Text(stringResource(R.string.camera), maxLines = 1)
         }

@@ -7,36 +7,28 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -54,6 +46,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -67,6 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qeyd.kitabcasi.R
 import com.qeyd.kitabcasi.data.Settings
+import com.qeyd.kitabcasi.domain.formatAmount
 import com.qeyd.kitabcasi.ui.screens.DashboardScreen
 import com.qeyd.kitabcasi.ui.screens.FinanceScreen
 import com.qeyd.kitabcasi.ui.screens.LockScreen
@@ -74,6 +68,7 @@ import com.qeyd.kitabcasi.ui.screens.ReminderEditor
 import com.qeyd.kitabcasi.ui.screens.RemindersScreen
 import com.qeyd.kitabcasi.ui.screens.SettingsScreen
 import com.qeyd.kitabcasi.ui.screens.TxnEditor
+import kotlinx.coroutines.launch
 
 enum class Tab(val title: Int, val icon: ImageVector) {
     DASHBOARD(R.string.tab_dashboard, Icons.Outlined.Dashboard),
@@ -112,14 +107,20 @@ private fun MainContent(vm: MainViewModel, settings: Settings) {
 
     LaunchedEffect(Unit) {
         vm.messages.collect { msg ->
-            val result = snackbar.showSnackbar(
-                context.getString(msg.text),
-                actionLabel = if (msg.undo != null) context.getString(R.string.undo) else null,
-                duration = SnackbarDuration.Short,
+            val res = context.resources
+            val text = if (msg.arg == null) res.getString(msg.text) else res.getString(
+                msg.text,
+                "${formatAmount(msg.arg, res.configuration.locales[0])} ${vm.settings.value.currency}",
             )
-            if (result == SnackbarResult.ActionPerformed) msg.undo?.invoke()
+            val result = snackbar.showSnackbar(
+                text,
+                actionLabel = if (msg.action != null) res.getString(msg.actionLabel) else null,
+                duration = if (msg.action != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) msg.action?.invoke()
         }
     }
+    LaunchedEffect(Unit) { vm.openTxn.collect { editId = it; editor = EDIT_TXN } }
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         AnimatedContent(
@@ -147,15 +148,18 @@ private fun MainContent(vm: MainViewModel, settings: Settings) {
     UpdateDialog(vm)
 }
 
+/** Dörd əsas ekran: barmaqla sağa-sola sürüşdürülür. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Tabs(vm: MainViewModel, settings: Settings, onReminder: (Int) -> Unit, onTxn: (Long) -> Unit) {
-    var tab by rememberSaveable { mutableStateOf(Tab.DASHBOARD) }
-    val holder = rememberSaveableStateHolder()
+    val pager = rememberPagerState { Tab.entries.size }
+    val tab = Tab.entries[pager.currentPage]
+    val scope = rememberCoroutineScope()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val scanner = rememberPhotoSource(vm, vm::scanReceipt)
+    fun open(target: Tab) { scope.launch { pager.animateScrollToPage(target.ordinal) } }
 
-    BackHandler(tab != Tab.DASHBOARD) { tab = Tab.DASHBOARD }
-
+    BackHandler(tab != Tab.DASHBOARD) { open(Tab.DASHBOARD) }
     Scaffold(
         topBar = {
             Column {
@@ -168,66 +172,22 @@ private fun Tabs(vm: MainViewModel, settings: Settings, onReminder: (Int) -> Uni
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             }
         },
-        bottomBar = {
-            NavigationBar {
-                Tab.entries.forEach {
-                    NavigationBarItem(
-                        selected = it == tab, onClick = { tab = it },
-                        icon = { Icon(it.icon, null) },
-                        label = { Text(stringResource(it.title), maxLines = 1) },
-                    )
-                }
-            }
-        },
+        bottomBar = { SlidingNavBar(pager) },
         floatingActionButton = {
             AnimatedVisibility(tab != Tab.SETTINGS, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                AddButton(tab, { onReminder(0) }, { onTxn(0) })
+                AddButton(tab, { onReminder(0) }, { onTxn(0) }, scanner.camera)
             }
         },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
-        AnimatedContent(
-            tab,
-            Modifier.padding(padding).consumeWindowInsets(padding),
-            transitionSpec = {
-                val dir = if (targetState.ordinal > initialState.ordinal) 1 else -1
-                (slideInHorizontally { dir * it / 8 } + fadeIn()) togetherWith
-                    (slideOutHorizontally { -dir * it / 8 } + fadeOut())
-            },
-            label = "tab",
-        ) { current ->
-            holder.SaveableStateProvider(current.name) {
-                when (current) {
-                    Tab.DASHBOARD -> DashboardScreen(vm, settings, onReminder, onTxn) { tab = it }
-                    Tab.REMINDERS -> RemindersScreen(vm, onReminder)
-                    Tab.FINANCE -> FinanceScreen(vm, settings, onTxn)
-                    Tab.SETTINGS -> SettingsScreen(vm, settings)
-                }
+        HorizontalPager(pager, Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) { page ->
+            when (Tab.entries[page]) {
+                Tab.DASHBOARD -> DashboardScreen(vm, settings, onReminder, onTxn, ::open)
+                Tab.REMINDERS -> RemindersScreen(vm, onReminder)
+                Tab.FINANCE -> FinanceScreen(vm, settings, scanner, onTxn)
+                Tab.SETTINGS -> SettingsScreen(vm, settings)
             }
         }
-    }
-}
-
-/** "+" düyməsi. Xülasədə nə əlavə edəcəyini soruşur, digər ekranlarda birbaşa açır. */
-@Composable
-private fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit) = Box {
-    var menu by remember { mutableStateOf(false) }
-    FloatingActionButton(onClick = {
-        when (tab) {
-            Tab.REMINDERS -> onReminder()
-            Tab.FINANCE -> onTxn()
-            else -> menu = true
-        }
-    }) { Icon(Icons.Filled.Add, stringResource(R.string.add)) }
-    DropdownMenu(menu, { menu = false }) {
-        DropdownMenuItem(
-            { Text(stringResource(R.string.new_txn)) }, { menu = false; onTxn() },
-            leadingIcon = { Icon(Tab.FINANCE.icon, null) },
-        )
-        DropdownMenuItem(
-            { Text(stringResource(R.string.new_reminder)) }, { menu = false; onReminder() },
-            leadingIcon = { Icon(Tab.REMINDERS.icon, null) },
-        )
     }
 }
 

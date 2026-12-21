@@ -94,15 +94,17 @@ class Repository(
 
     // ---- Maliyyə ----
 
-    suspend fun saveTxn(item: Txn) {
+    /** Əməliyyatı yazır və onun id-sini qaytarır. */
+    suspend fun saveTxn(item: Txn): Long {
         val old = if (item.id != 0L) db.txns().get(item.id) else null
         val next = when {
             item.repeat == Repeat.NONE -> null
             old != null && old.repeat == item.repeat && old.time == item.time -> old.nextTime
             else -> nextAfter(item.time, item.repeat, maxOf(item.time, System.currentTimeMillis()))
         }
-        db.txns().save(item.copy(nextTime = next))
+        val id = db.txns().save(item.copy(nextTime = next))
         afterTxnChange()
+        return id
     }
 
     suspend fun restoreTxn(item: Txn) {

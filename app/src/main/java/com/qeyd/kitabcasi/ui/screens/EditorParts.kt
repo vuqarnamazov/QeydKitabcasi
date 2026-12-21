@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -45,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.qeyd.kitabcasi.R
+import com.qeyd.kitabcasi.ui.GlowButton
 import com.qeyd.kitabcasi.ui.LocalSnackbar
 import com.qeyd.kitabcasi.ui.dateText
 import com.qeyd.kitabcasi.ui.timeText
@@ -80,9 +80,10 @@ fun EditorFrame(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp), content = content,
         )
-        Button(onSave, Modifier.fillMaxWidth().padding(16.dp), enabled = canSave && !busy) {
-            Text(stringResource(R.string.save))
-        }
+        GlowButton(
+            stringResource(R.string.save), Modifier.fillMaxWidth().padding(16.dp),
+            enabled = canSave && !busy, onClick = onSave,
+        )
     }
 }
 
