@@ -12,3 +12,6 @@ app/release
 *.apk
 *.ap_
 *.aab
+*.jks
+*.keystore
+.kotlin
