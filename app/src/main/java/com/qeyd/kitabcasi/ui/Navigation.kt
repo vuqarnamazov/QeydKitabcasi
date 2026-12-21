@@ -111,7 +111,7 @@ fun SlidingNavBar(pager: PagerState) {
 
 /** İşıqlı "+" düyməsi. Məbləğin üstünü örtəndə barmaqla başqa yerə çəkmək olar. */
 @Composable
-fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit, onScan: () -> Unit) {
+fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit, onNote: () -> Unit, onScan: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var x by rememberSaveable { mutableFloatStateOf(0f) }
     var y by rememberSaveable { mutableFloatStateOf(0f) }
@@ -133,6 +133,7 @@ fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit, onScan: () ->
                 .clickable(role = Role.Button) {
                     when (tab) {
                         Tab.REMINDERS -> onReminder()
+                        Tab.NOTES -> onNote()
                         Tab.FINANCE -> onTxn()
                         else -> menu = true
                     }
@@ -147,6 +148,10 @@ fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit, onScan: () ->
             DropdownMenuItem(
                 { Text(stringResource(R.string.new_txn)) }, { menu = false; onTxn() },
                 leadingIcon = { Icon(Tab.FINANCE.icon, null) },
+            )
+            DropdownMenuItem(
+                { Text(stringResource(R.string.new_note)) }, { menu = false; onNote() },
+                leadingIcon = { Icon(Tab.NOTES.icon, null) },
             )
             DropdownMenuItem(
                 { Text(stringResource(R.string.new_reminder)) }, { menu = false; onReminder() },

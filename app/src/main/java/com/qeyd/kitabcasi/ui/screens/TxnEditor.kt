@@ -63,10 +63,10 @@ fun TxnEditor(vm: MainViewModel, id: Long, onClose: () -> Unit) {
     val draft = remember { vm.draft.takeIf { id == 0L }.also { vm.draft = null } }
     val busy by vm.busy.collectAsStateWithLifecycle()
 
-    var type by rememberSaveable { mutableStateOf(old?.type ?: TxnType.EXPENSE) }
+    var type by rememberSaveable { mutableStateOf(old?.type ?: draft?.type ?: TxnType.EXPENSE) }
     var amount by rememberSaveable { mutableStateOf((old?.amount ?: draft?.amount)?.let(::amountToInput).orEmpty()) }
     var category by rememberSaveable { mutableStateOf(old?.category ?: Categories.GENERAL) }
-    var note by rememberSaveable { mutableStateOf(old?.note.orEmpty()) }
+    var note by rememberSaveable { mutableStateOf(old?.note ?: draft?.note.orEmpty()) }
     var time by rememberSaveable { mutableLongStateOf(old?.time ?: System.currentTimeMillis()) }
     var repeat by rememberSaveable { mutableStateOf(old?.repeat ?: Repeat.NONE) }
     var receipt by rememberSaveable { mutableStateOf(old?.receipt ?: draft?.receipt.orEmpty()) }

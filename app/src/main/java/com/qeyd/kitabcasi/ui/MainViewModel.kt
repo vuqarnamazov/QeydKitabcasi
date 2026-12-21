@@ -10,10 +10,12 @@ import androidx.lifecycle.viewModelScope
 import com.qeyd.kitabcasi.R
 import com.qeyd.kitabcasi.app
 import com.qeyd.kitabcasi.data.Categories
+import com.qeyd.kitabcasi.data.Note
 import com.qeyd.kitabcasi.data.Reminder
 import com.qeyd.kitabcasi.data.Txn
 import com.qeyd.kitabcasi.data.TxnType
 import com.qeyd.kitabcasi.domain.ReceiptTotal
+import com.qeyd.kitabcasi.domain.VoiceParser
 import com.qeyd.kitabcasi.scan.ReceiptScanner
 import com.qeyd.kitabcasi.update.Release
 import com.qeyd.kitabcasi.update.UpdateChecker
@@ -37,7 +39,12 @@ class UiMessage(
 )
 
 /** Skan nəticəsi dəqiq olmayanda formaya qabaqcadan yazılan dəyərlər. */
-data class TxnDraft(val amount: Long?, val receipt: String)
+data class TxnDraft(
+    val amount: Long?,
+    val receipt: String = "",
+    val note: String = "",
+    val type: TxnType? = null,
+)
 
 data class Permissions(val notifications: Boolean = true, val exactAlarms: Boolean = true)
 
@@ -60,6 +67,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** null = hələ yüklənir */
     val reminders: StateFlow<List<Reminder>?> = repo.reminders.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val txns: StateFlow<List<Txn>?> = repo.txns.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val notes: StateFlow<List<Note>?> = repo.notes.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val locked = MutableStateFlow(settings.value.hasPin)
     val busy = MutableStateFlow(false)
@@ -72,6 +80,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     /** Açılmalı olan əməliyyat forması (0 = yeni). */
     private val openTxnChannel = Channel<Long>(Channel.BUFFERED)
     val openTxn = openTxnChannel.receiveAsFlow()
+    private val openNoteChannel = Channel<Long>(Channel.BUFFERED)
+    val openNote = openNoteChannel.receiveAsFlow()
     var draft: TxnDraft? = null
 
     init {
@@ -177,6 +187,48 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     } catch (e: Exception) {
         Log.e("QeydKitabcasi", "Qəbz oxunmadı", e)
         null
+    }
+
+    /**
+     * Səsli ödəniş: "50 çıxdı market". Məbləğ eşidilibsə dərhal yazılır,
+     * eşidilməyibsə forma açılır.
+     */
+    fun voiceTxn(text: String) = run {
+        val v = VoiceParser.parse(text)
+        if (v.amount == null) {
+            draft = TxnDraft(null, note = v.title.ifBlank { text }, type = v.type)
+            openTxnChannel.trySend(0)
+            message(R.string.voice_no_amount)
+            return@run
+        }
+        val type = v.type ?: TxnType.EXPENSE
+        val id = repo.saveTxn(
+            Txn(
+                amount = v.amount, type = type, category = Categories.GENERAL, note = v.title,
+                time = System.currentTimeMillis(),
+            ),
+        )
+        messageChannel.trySend(
+            UiMessage(
+                if (type == TxnType.INCOME) R.string.voice_income else R.string.scan_added,
+                v.amount, R.string.edit,
+            ) { openTxnChannel.trySend(id) },
+        )
+    }
+
+    // ---- Qeydlər ----
+
+    fun saveNote(item: Note) = run { repo.saveNote(item) }
+    fun deleteNote(item: Note) = run {
+        repo.deleteNote(item.id)
+        message(R.string.deleted) { saveNote(item) }
+    }
+
+    /** Səsli qeyd: deyilən mətn yeni qeyd kimi yazılır. */
+    fun voiceNote(text: String) = run {
+        val now = System.currentTimeMillis()
+        val id = repo.saveNote(Note(title = "", text = text.replaceFirstChar { it.uppercase() }, time = now))
+        messageChannel.trySend(UiMessage(R.string.note_saved, actionLabel = R.string.edit) { openNoteChannel.trySend(id) })
     }
 
     fun saveTxn(item: Txn) = run { repo.saveTxn(item) }

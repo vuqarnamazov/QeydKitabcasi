@@ -62,6 +62,7 @@ import com.qeyd.kitabcasi.ui.TxnRow
 import com.qeyd.kitabcasi.ui.categoryName
 import com.qeyd.kitabcasi.ui.dateText
 import com.qeyd.kitabcasi.ui.money
+import com.qeyd.kitabcasi.ui.rememberVoiceInput
 import com.qeyd.kitabcasi.ui.tabular
 
 /** Ödənişlər: dövr, növ, kateqoriya və axtarış üzrə süzülmüş siyahı, toplamlar və diaqram. */
@@ -69,6 +70,7 @@ import com.qeyd.kitabcasi.ui.tabular
 fun FinanceScreen(vm: MainViewModel, settings: Settings, scanner: PhotoSource, onEdit: (Long) -> Unit) {
     val all = vm.txns.collectAsStateWithLifecycle().value ?: return Loading()
     val busy by vm.busy.collectAsStateWithLifecycle()
+    val voice = rememberVoiceInput(vm, onText = vm::voiceTxn)
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var type by rememberSaveable { mutableStateOf<TxnType?>(null) }
@@ -76,7 +78,7 @@ fun FinanceScreen(vm: MainViewModel, settings: Settings, scanner: PhotoSource, o
     var query by rememberSaveable { mutableStateOf("") }
 
     if (all.isEmpty()) return Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        ScanButtons(scanner, !busy)
+        ScanButtons(scanner, !busy, voice)
         EmptyState(
             Icons.Outlined.Payments, stringResource(R.string.empty_finance), stringResource(R.string.empty_finance_hint),
             action = stringResource(R.string.new_txn), onAction = { onEdit(0) },
@@ -101,7 +103,7 @@ fun FinanceScreen(vm: MainViewModel, settings: Settings, scanner: PhotoSource, o
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)) {
-        item { ScanButtons(scanner, !busy) }
+        item { ScanButtons(scanner, !busy, voice) }
         item { SearchField(query) { query = it } }
         item {
             ChipRow(Period.entries, period, { periodName(it) }, Modifier.padding(top = 8.dp)) { period = it; offset = 0 }

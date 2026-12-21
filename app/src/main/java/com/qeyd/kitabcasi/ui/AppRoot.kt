@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Settings
@@ -64,6 +65,8 @@ import com.qeyd.kitabcasi.domain.formatAmount
 import com.qeyd.kitabcasi.ui.screens.DashboardScreen
 import com.qeyd.kitabcasi.ui.screens.FinanceScreen
 import com.qeyd.kitabcasi.ui.screens.LockScreen
+import com.qeyd.kitabcasi.ui.screens.NoteEditor
+import com.qeyd.kitabcasi.ui.screens.NotesScreen
 import com.qeyd.kitabcasi.ui.screens.ReminderEditor
 import com.qeyd.kitabcasi.ui.screens.RemindersScreen
 import com.qeyd.kitabcasi.ui.screens.SettingsScreen
@@ -72,8 +75,9 @@ import kotlinx.coroutines.launch
 
 enum class Tab(val title: Int, val icon: ImageVector) {
     DASHBOARD(R.string.tab_dashboard, Icons.Outlined.Dashboard),
-    REMINDERS(R.string.tab_reminders, Icons.Outlined.Notifications),
     FINANCE(R.string.tab_finance, Icons.Outlined.Payments),
+    NOTES(R.string.tab_notes, Icons.Outlined.EditNote),
+    REMINDERS(R.string.tab_reminders, Icons.Outlined.Notifications),
     SETTINGS(R.string.tab_settings, Icons.Outlined.Settings),
 }
 
@@ -81,6 +85,7 @@ enum class Tab(val title: Int, val icon: ImageVector) {
 private const val NO_EDITOR = 0
 private const val EDIT_REMINDER = 1
 private const val EDIT_TXN = 2
+private const val EDIT_NOTE = 3
 
 /** Mesajlar həm siyahı, həm də forma ekranında görünür. */
 val LocalSnackbar = staticCompositionLocalOf { SnackbarHostState() }
@@ -121,6 +126,7 @@ private fun MainContent(vm: MainViewModel, settings: Settings) {
         }
     }
     LaunchedEffect(Unit) { vm.openTxn.collect { editId = it; editor = EDIT_TXN } }
+    LaunchedEffect(Unit) { vm.openNote.collect { editId = it; editor = EDIT_NOTE } }
 
     CompositionLocalProvider(LocalSnackbar provides snackbar) {
         AnimatedContent(
@@ -134,12 +140,14 @@ private fun MainContent(vm: MainViewModel, settings: Settings) {
             when (current) {
                 EDIT_REMINDER -> ReminderEditor(vm, editId.toInt(), ::close)
                 EDIT_TXN -> TxnEditor(vm, editId, ::close)
+                EDIT_NOTE -> NoteEditor(vm, editId, ::close)
                 // Siyahının yeri və filtrlər redaktədən qayıdanda itməsin
                 else -> holder.SaveableStateProvider("tabs") {
                     Tabs(
                         vm, settings,
                         onReminder = { editId = it.toLong(); editor = EDIT_REMINDER },
                         onTxn = { editId = it; editor = EDIT_TXN },
+                        onNote = { editId = it; editor = EDIT_NOTE },
                     )
                 }
             }
@@ -151,7 +159,13 @@ private fun MainContent(vm: MainViewModel, settings: Settings) {
 /** Dörd əsas ekran: barmaqla sağa-sola sürüşdürülür. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Tabs(vm: MainViewModel, settings: Settings, onReminder: (Int) -> Unit, onTxn: (Long) -> Unit) {
+private fun Tabs(
+    vm: MainViewModel,
+    settings: Settings,
+    onReminder: (Int) -> Unit,
+    onTxn: (Long) -> Unit,
+    onNote: (Long) -> Unit,
+) {
     val pager = rememberPagerState { Tab.entries.size }
     val tab = Tab.entries[pager.currentPage]
     val scope = rememberCoroutineScope()
@@ -175,16 +189,17 @@ private fun Tabs(vm: MainViewModel, settings: Settings, onReminder: (Int) -> Uni
         bottomBar = { SlidingNavBar(pager) },
         floatingActionButton = {
             AnimatedVisibility(tab != Tab.SETTINGS, enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut()) {
-                AddButton(tab, { onReminder(0) }, { onTxn(0) }, scanner.camera)
+                AddButton(tab, { onReminder(0) }, { onTxn(0) }, { onNote(0) }, scanner.camera)
             }
         },
         snackbarHost = { SnackbarHost(LocalSnackbar.current) },
     ) { padding ->
         HorizontalPager(pager, Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) { page ->
             when (Tab.entries[page]) {
-                Tab.DASHBOARD -> DashboardScreen(vm, settings, onReminder, onTxn, ::open)
+                Tab.DASHBOARD -> DashboardScreen(vm, settings, onReminder, onTxn, onNote, ::open)
                 Tab.REMINDERS -> RemindersScreen(vm, onReminder)
                 Tab.FINANCE -> FinanceScreen(vm, settings, scanner, onTxn)
+                Tab.NOTES -> NotesScreen(vm, onNote)
                 Tab.SETTINGS -> SettingsScreen(vm, settings)
             }
         }

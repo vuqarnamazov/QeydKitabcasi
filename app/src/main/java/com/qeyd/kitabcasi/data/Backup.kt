@@ -12,6 +12,8 @@ import java.io.OutputStream
 class BackupData(
     val reminders: List<Reminder>,
     val txns: List<Txn>,
+    /** null = köhnə nüsxədə qeydlər yoxdur, mövcud qeydlərə toxunulmur */
+    val notes: List<Note>?,
     val budget: Long?,
     val currency: String?,
 )
@@ -35,6 +37,9 @@ object Backup {
             w.name("finance").beginArray()
             data.txns.forEach { w.write(it.toJson()) }
             w.endArray()
+            w.name("notes").beginArray()
+            data.notes.orEmpty().forEach { w.write(it.toJson()) }
+            w.endArray()
             w.name("files").beginArray()
             data.txns.map { it.receipt }.filter { it.isNotBlank() }.distinct().forEach { name ->
                 val file = files.receiptFile(name)
@@ -54,6 +59,7 @@ object Backup {
     fun read(input: InputStream, files: FileStore, now: Long): BackupData {
         var reminders: List<Reminder>? = null
         var txns: List<Txn>? = null
+        var notes: List<Note>? = null
         var budget: Long? = null
         var currency: String? = null
         JsonReader(input.bufferedReader()).use { r ->
@@ -61,6 +67,7 @@ object Backup {
             while (r.hasNext()) when (r.nextName()) {
                 "notifications" -> reminders = r.list { reminderFromJson(it, now) }
                 "finance" -> txns = r.list { txnFromJson(it, now) }
+                "notes" -> notes = r.list { noteFromJson(it, now) }
                 "budget" -> budget = r.nextLong()
                 "currency" -> currency = r.nextString()
                 "files" -> r.list { o ->
@@ -74,7 +81,7 @@ object Backup {
             r.endObject()
         }
         require(reminders != null || txns != null) { "Bu, QeydKitabcasi ehtiyat nüsxəsi deyil" }
-        return BackupData(reminders.orEmpty(), txns.orEmpty(), budget, currency)
+        return BackupData(reminders.orEmpty(), txns.orEmpty(), notes, budget, currency)
     }
 
     private fun JsonWriter.write(o: JSONObject) {

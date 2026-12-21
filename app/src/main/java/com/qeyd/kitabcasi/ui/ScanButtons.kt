@@ -6,11 +6,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DocumentScanner
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,8 +53,16 @@ fun rememberPhotoSource(vm: MainViewModel, onPhoto: (Uri) -> Unit): PhotoSource 
 
 /** Ödənişlər ekranının yuxarısındakı skan düymələri. */
 @Composable
-fun ScanButtons(source: PhotoSource, enabled: Boolean, modifier: Modifier = Modifier) =
-    Row(modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+fun ScanButtons(source: PhotoSource, enabled: Boolean, onVoice: () -> Unit, modifier: Modifier = Modifier) = Column(
+    modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
+) {
+    GlowButton(stringResource(R.string.voice_txn), Modifier.fillMaxWidth(), Icons.Outlined.Mic, enabled, onVoice)
+    Text(
+        stringResource(R.string.voice_txn_hint), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         GlowButton(stringResource(R.string.scan_receipt), Modifier.weight(1.4f), Icons.Outlined.DocumentScanner, enabled, source.camera)
         GlowButton(stringResource(R.string.gallery), Modifier.weight(1f), Icons.Outlined.PhotoLibrary, enabled, source.gallery)
     }
+}

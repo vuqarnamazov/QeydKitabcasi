@@ -7,6 +7,8 @@ Xəbərdarlıqlar və şəxsi maliyyə üçün Android tətbiqi (Kotlin, Jetpack
 - **Xülasə:** balans, bu ayın gəliri və xərci, büdcə, yaxın xəbərdarlıqlar, son əməliyyatlar
 - **Xəbərdarlıqlar:** bir dəfə, gündəlik, həftəlik; istənilən audio fayl; "Dayandır" və "10 dəqiqə sonra"; telefon yenidən yüklənəndə bərpa olunur
 - **Ödənişlər:** gəlir/xərc, kateqoriya, qeyd, qəbz şəkli, təkrarlanan əməliyyatlar; gün/həftə/ay/il filtri, axtarış, kateqoriya diaqramı
+- **Səsli yazma:** "50 çıxdı market" deyirsiniz: 50 ₼ xərc, başlıq "Market". "gəldi" gəlir deməkdir
+- **Qeydlər:** gündəlik qeydlər, səslə və ya yazaraq
 - **Qəbz skanı:** yekun məbləği telefonun özündə oxuyur və xərclərə yazır; əmin deyilsə, yoxlamaq üçün forma açır
 - **Aylıq büdcə:** 80% və 100%-də bildiriş
 - **PIN və barmaq izi/üz**, açıq/qaranlıq rejim, Azərbaycan/İngilis/Rus dilləri

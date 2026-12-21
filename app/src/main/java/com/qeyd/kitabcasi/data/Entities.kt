@@ -17,6 +17,16 @@ data class Reminder(
     val enabled: Boolean = true,
 )
 
+/** Gündəlik qeyd. [updated] siyahıda sıralama üçündür. */
+@Entity(tableName = "notes")
+data class Note(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val text: String,
+    val time: Long,
+    val updated: Long = time,
+)
+
 enum class TxnType { INCOME, EXPENSE }
 
 /**

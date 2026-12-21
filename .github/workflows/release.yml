@@ -48,6 +48,7 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           ./gradlew testDebugUnitTest assembleRelease
+          grep -o "CREATE TABLE IF NOT EXISTS `notes`[^\"]*" app/schemas/*/2.json || true
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/QeydKitabcasi-$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts).apk"
 

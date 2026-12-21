@@ -55,8 +55,10 @@ fun DashboardScreen(
     settings: Settings,
     onReminder: (Int) -> Unit,
     onTxn: (Long) -> Unit,
+    onNote: (Long) -> Unit,
     onTab: (Tab) -> Unit,
 ) {
+    val notes = vm.notes.collectAsStateWithLifecycle().value.orEmpty()
     val txns = vm.txns.collectAsStateWithLifecycle().value ?: return Loading()
     val reminders = vm.reminders.collectAsStateWithLifecycle().value ?: return Loading()
     val now = System.currentTimeMillis()
@@ -79,7 +81,7 @@ fun DashboardScreen(
         }
         if (settings.budget > 0) item { BudgetCard(month.total(TxnType.EXPENSE), settings.budget) }
 
-        if (upcoming.isEmpty() && txns.isEmpty()) item {
+        if (upcoming.isEmpty() && txns.isEmpty() && notes.isEmpty()) item {
             EmptyState(
                 Icons.AutoMirrored.Outlined.MenuBook,
                 stringResource(R.string.empty_dashboard), stringResource(R.string.empty_dashboard_hint),
@@ -89,6 +91,12 @@ fun DashboardScreen(
             item { SectionHeader(stringResource(R.string.upcoming)) { onTab(Tab.REMINDERS) } }
             items(upcoming, key = { "r${it.id}" }) {
                 ReminderCard(it, Modifier.animateItem().padding(bottom = 8.dp), null) { onReminder(it.id) }
+            }
+        }
+        if (notes.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.recent_notes)) { onTab(Tab.NOTES) } }
+            items(notes.take(3), key = { "n${it.id}" }) {
+                NoteCard(it, Modifier.animateItem().padding(bottom = 8.dp)) { onNote(it.id) }
             }
         }
         if (txns.isNotEmpty()) {

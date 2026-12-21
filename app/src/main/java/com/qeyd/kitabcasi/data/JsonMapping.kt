@@ -38,6 +38,14 @@ fun reminderFromJson(o: JSONObject, now: Long): Reminder {
     )
 }
 
+fun Note.toJson(): JSONObject = JSONObject()
+    .put("id", id).put("title", title).put("text", text).put("time", time).put("updated", updated)
+
+fun noteFromJson(o: JSONObject, now: Long): Note {
+    val time = o.optLong("time", now)
+    return Note(o.optLong("id"), o.optString("title"), o.optString("text"), time, o.optLong("updated", time))
+}
+
 fun Txn.toJson(): JSONObject = JSONObject()
     .put("id", id).put("amountMinor", amount).put("type", type.name).put("category", category)
     .put("note", note).put("receipt", receipt).put("time", time).put("recurrence", repeat.name)

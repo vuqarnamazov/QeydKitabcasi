@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -67,13 +69,45 @@ interface TxnDao {
     suspend fun clear()
 }
 
-@Database(entities = [Reminder::class, Txn::class], version = 1)
+@Dao
+interface NoteDao {
+    @Query("SELECT * FROM notes ORDER BY updated DESC, id DESC")
+    fun observe(): Flow<List<Note>>
+
+    @Query("SELECT * FROM notes")
+    suspend fun all(): List<Note>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(item: Note): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveAll(items: List<Note>)
+
+    @Query("DELETE FROM notes WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("DELETE FROM notes")
+    suspend fun clear()
+}
+
+/** 2.0 -> 2.1: qeydlər cədvəli əlavə olunur, köhnə məlumata toxunulmur. */
+private val MIGRATION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `notes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`title` TEXT NOT NULL, `text` TEXT NOT NULL, `time` INTEGER NOT NULL, `updated` INTEGER NOT NULL)",
+        )
+    }
+}
+
+@Database(entities = [Reminder::class, Txn::class, Note::class], version = 2)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun reminders(): ReminderDao
     abstract fun txns(): TxnDao
+    abstract fun notes(): NoteDao
 
     companion object {
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "qeyd.db").build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "qeyd.db").addMigrations(MIGRATION_1_2).build()
     }
 }

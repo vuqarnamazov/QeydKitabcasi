@@ -31,6 +31,10 @@ class Repository(
 
     val reminders: Flow<List<Reminder>> = flow { migrateOldData(); emitAll(db.reminders().observe()) }
     val txns: Flow<List<Txn>> = flow { migrateOldData(); emitAll(db.txns().observe()) }
+    val notes: Flow<List<Note>> = db.notes().observe()
+
+    suspend fun saveNote(item: Note): Long = db.notes().save(item)
+    suspend fun deleteNote(id: Long) = db.notes().delete(id)
 
     /** Tətbiq açılanda və telefon yenidən yüklənəndə çağırılır. */
     suspend fun restoreSchedules() = withContext(Dispatchers.IO) {
@@ -171,7 +175,7 @@ class Repository(
         migrateOldData()
         val s = settings.flow.value
         val out = requireNotNull(context.contentResolver.openOutputStream(uri, "wt"))
-        out.use { Backup.write(it, BackupData(db.reminders().all(), db.txns().all(), s.budget, s.currency), files) }
+        out.use { Backup.write(it, BackupData(db.reminders().all(), db.txns().all(), db.notes().all(), s.budget, s.currency), files) }
     }
 
     suspend fun importFrom(uri: Uri) = withContext(Dispatchers.IO) {
@@ -185,6 +189,7 @@ class Repository(
             db.txns().clear()
             db.reminders().saveAll(data.reminders)
             db.txns().saveAll(data.txns)
+            data.notes?.let { db.notes().clear(); db.notes().saveAll(it) }
         }
         old.forEach { scheduler.cancel(it.id) }
         data.budget?.let(settings::setBudget)
