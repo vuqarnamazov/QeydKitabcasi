@@ -37,7 +37,7 @@ object VoiceParser {
                 type == null && key in expense -> type = TxnType.EXPENSE
                 key in currency -> Unit
                 // Rəqəmlər yalnız başlıq başlamazdan əvvəl məbləğ sayılır ("50 çıxdı 3 çörək")
-                rest.isEmpty() && number.matches(key.trimEnd('₼', '$', '€')) -> numbers += key.trimEnd('₼', '$', '€')
+                rest.isEmpty() && (type == null || numbers.isEmpty()) && number.matches(key.trimEnd('₼', '$', '€')) -> numbers += key.trimEnd('₼', '$', '€')
                 else -> rest += w
             }
         }
