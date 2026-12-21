@@ -80,6 +80,8 @@ class Notifier(private val context: Context) {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
+            // Hər növ ayrıca qalsın: birləşəndə "Dayandır" düyməsi gizlənirdi
+            .setGroup(channel)
             .setContentIntent(
                 PendingIntent.getActivity(
                     context, 0, Intent(context, MainActivity::class.java),
