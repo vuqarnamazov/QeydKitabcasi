@@ -1,10 +1,12 @@
 package com.qeyd.kitabcasi.ui
 
 import android.app.Activity
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -15,40 +17,66 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.qeyd.kitabcasi.data.Settings
 import com.qeyd.kitabcasi.data.ThemeMode
 
-/** Rəng palitrası: köhnə ikonun göy-bənövşəyi "mürəkkəb" rəngi əsas götürülüb. */
+/** "Təmiz Neon": qaranlıqda antrasit fon, açıqda fil sümüyü. Vurğu: göy-firuzəyi və bənövşəyi. */
+val NeonCyan = Color(0xFF38BDF8)
+val NeonViolet = Color(0xFF818CF8)
+
 private val Light = lightColorScheme(
-    primary = Color(0xFF3949AB), onPrimary = Color.White,
-    primaryContainer = Color(0xFFE0E3FA), onPrimaryContainer = Color(0xFF1B2566),
-    secondary = Color(0xFF515A7A), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFE2E5F3), onSecondaryContainer = Color(0xFF252C47),
-    background = Color(0xFFF5F6FB), onBackground = Color(0xFF191C28),
-    surface = Color(0xFFF5F6FB), onSurface = Color(0xFF191C28),
-    surfaceVariant = Color(0xFFE6E8F1), onSurfaceVariant = Color(0xFF555B70),
+    primary = Color(0xFF0284C7), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDDF2FD), onPrimaryContainer = Color(0xFF08344F),
+    secondary = Color(0xFF6366F1), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE6E7FD), onSecondaryContainer = Color(0xFF26286B),
+    background = Color(0xFFFAF8F3), onBackground = Color(0xFF1A1C21),
+    surface = Color(0xFFFAF8F3), onSurface = Color(0xFF1A1C21),
+    surfaceVariant = Color(0xFFEDE9E0), onSurfaceVariant = Color(0xFF5E6270),
     surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White,
-    surfaceContainer = Color(0xFFECEEF6), surfaceContainerHigh = Color(0xFFE8EAF3),
-    surfaceContainerHighest = Color(0xFFE2E5EF),
-    outline = Color(0xFF7C8299), outlineVariant = Color(0xFFD3D7E5),
-    error = Color(0xFFBA2D3E), onError = Color.White,
+    surfaceContainer = Color(0xFFF3F0E8), surfaceContainerHigh = Color(0xFFEDE9E0),
+    surfaceContainerHighest = Color(0xFFE7E2D8),
+    outline = Color(0xFF8A8F9C), outlineVariant = Color(0xFFE7E2D8),
+    error = Color(0xFFE11D48), onError = Color.White,
 )
 
 private val Dark = darkColorScheme(
-    primary = Color(0xFFB4BEFF), onPrimary = Color(0xFF1B2566),
-    primaryContainer = Color(0xFF303C8C), onPrimaryContainer = Color(0xFFE0E3FA),
-    secondary = Color(0xFFBEC4DE), onSecondary = Color(0xFF282E45),
-    secondaryContainer = Color(0xFF333A56), onSecondaryContainer = Color(0xFFDDE1F5),
-    background = Color(0xFF11131C), onBackground = Color(0xFFE5E7F2),
-    surface = Color(0xFF11131C), onSurface = Color(0xFFE5E7F2),
-    surfaceVariant = Color(0xFF2A2E3E), onSurfaceVariant = Color(0xFFB0B5CA),
-    surfaceContainerLowest = Color(0xFF0C0E15), surfaceContainerLow = Color(0xFF1A1D29),
-    surfaceContainer = Color(0xFF1D202D), surfaceContainerHigh = Color(0xFF262A39),
-    surfaceContainerHighest = Color(0xFF313546),
-    outline = Color(0xFF888EA5), outlineVariant = Color(0xFF363B4E),
-    error = Color(0xFFFF9AA2), onError = Color(0xFF5B0D18),
+    primary = NeonCyan, onPrimary = Color(0xFF0F1115),
+    primaryContainer = Color(0xFF0E3A52), onPrimaryContainer = Color(0xFFD6F1FE),
+    secondary = NeonViolet, onSecondary = Color(0xFF0F1115),
+    secondaryContainer = Color(0xFF2A2D5C), onSecondaryContainer = Color(0xFFE2E4FF),
+    background = Color(0xFF0F1115), onBackground = Color(0xFFE6E8EE),
+    surface = Color(0xFF0F1115), onSurface = Color(0xFFE6E8EE),
+    surfaceVariant = Color(0xFF252A34), onSurfaceVariant = Color(0xFF9AA1B0),
+    surfaceContainerLowest = Color(0xFF0B0D10), surfaceContainerLow = Color(0xFF171A21),
+    surfaceContainer = Color(0xFF13161C), surfaceContainerHigh = Color(0xFF1E222B),
+    surfaceContainerHighest = Color(0xFF262B36),
+    outline = Color(0xFF5C6372), outlineVariant = Color(0xFF252A34),
+    error = Color(0xFFF43F5E), onError = Color(0xFF0F1115),
 )
+
+/** Donut diaqramın kateqoriya rəngləri. */
+val CategoryPalette = listOf(
+    NeonCyan, NeonViolet, Color(0xFFF59E0B), Color(0xFF22C55E), Color(0xFFF43F5E),
+    Color(0xFF2DD4BF), Color(0xFFE879F9), Color(0xFFFB923C), Color(0xFF94A3B8),
+)
+
+/** Azərbaycan hərfləri (ə, ğ, ş, ç) sıxılmasın deyə sətir aralığı bir az geniş. */
+private val AppTypography = Typography().let {
+    it.copy(
+        titleLarge = it.titleLarge.copy(lineHeight = 30.sp),
+        titleMedium = it.titleMedium.copy(lineHeight = 24.sp),
+        bodyLarge = it.bodyLarge.copy(lineHeight = 25.sp),
+        bodyMedium = it.bodyMedium.copy(lineHeight = 21.sp),
+        bodySmall = it.bodySmall.copy(lineHeight = 18.sp),
+        labelLarge = it.labelLarge.copy(lineHeight = 20.sp),
+    )
+}
+
+/** Kartların nazik haşiyəsi. */
+@Composable
+fun cardBorder() = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
 
 /** Gəlir və xərc üçün ayrıca rənglər (Material sxemində yoxdur). */
 @Immutable
@@ -73,8 +101,8 @@ fun QeydTheme(settings: Settings, content: @Composable () -> Unit) {
             isAppearanceLightNavigationBars = !dark
         }
     }
-    val money = if (dark) MoneyColors(Color(0xFF6FD6A0), Color(0xFFFF9AA2), Color(0xFFFFC76B))
-    else MoneyColors(Color(0xFF14774A), Color(0xFFBA2D3E), Color(0xFF9A5B00))
+    val money = if (dark) MoneyColors(Color(0xFF22C55E), Color(0xFFF43F5E), Color(0xFFF59E0B))
+    else MoneyColors(Color(0xFF15803D), Color(0xFFE11D48), Color(0xFFB45309))
     CompositionLocalProvider(LocalMoneyColors provides money, LocalCurrency provides settings.currency) {
         MaterialTheme(
             colorScheme = if (dark) Dark else Light,
@@ -83,6 +111,7 @@ fun QeydTheme(settings: Settings, content: @Composable () -> Unit) {
                 medium = RoundedCornerShape(16.dp),
                 large = RoundedCornerShape(24.dp),
             ),
+            typography = AppTypography,
             content = content,
         )
     }

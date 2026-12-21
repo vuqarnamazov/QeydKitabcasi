@@ -2,10 +2,12 @@ package com.qeyd.kitabcasi.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.qeyd.kitabcasi.R
 
@@ -14,12 +16,15 @@ import com.qeyd.kitabcasi.R
  * Dil tətbiqdə seçilmiş dildir (az -> az-AZ).
  */
 @Composable
-fun rememberVoiceInput(vm: MainViewModel, prompt: Int = R.string.voice_prompt, onText: (String) -> Unit): () -> Unit {
+fun rememberVoiceInput(vm: MainViewModel, prompt: Int = R.string.voice_prompt, onText: (String, Long) -> Unit): () -> Unit {
     val locale = currentLocale()
     val promptText = stringResource(prompt)
+    // Danışığın təxmini müddəti: pəncərə açılandan nəticəyə qədər (açılma vaxtı çıxılır)
+    val started = remember { longArrayOf(0) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
-            ?.takeIf { it.isNotBlank() }?.let(onText)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { onText(it, (SystemClock.elapsedRealtime() - started[0] - 1200).coerceIn(1000, 600_000)) }
     }
     val tag = when (locale.language) {
         "az" -> "az-AZ"
@@ -33,6 +38,7 @@ fun rememberVoiceInput(vm: MainViewModel, prompt: Int = R.string.voice_prompt, o
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
             .putExtra(RecognizerIntent.EXTRA_PROMPT, promptText)
         try {
+            started[0] = SystemClock.elapsedRealtime()
             launcher.launch(intent)
         } catch (_: ActivityNotFoundException) {
             vm.message(R.string.no_voice)

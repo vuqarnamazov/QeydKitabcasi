@@ -1,5 +1,8 @@
 package com.qeyd.kitabcasi.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -75,8 +78,11 @@ fun SlidingNavBar(pager: PagerState) {
             Box(
                 Modifier.offset { IntOffset(((pager.currentPage + pager.currentPageOffsetFraction) * itemPx).roundToInt(), 0) }
                     .size(itemWidth, 80.dp),
-                Alignment.TopCenter,
-            ) { Box(Modifier.padding(top = 12.dp).size(64.dp, 32.dp).glow().background(GlowBrush, CircleShape)) }
+                Alignment.BottomCenter,
+            ) {
+                // Aktiv bölmənin altında neon xətt
+                Box(Modifier.padding(bottom = 8.dp).size(32.dp, 3.dp).glow(1f, 6.dp).background(GlowBrush, CircleShape))
+            }
             Row(
                 Modifier.selectableGroup().draggable(
                     drag, Orientation.Horizontal,
@@ -93,8 +99,11 @@ fun SlidingNavBar(pager: PagerState) {
                             }.padding(top = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Box(Modifier.height(32.dp), Alignment.Center) {
-                            Icon(tab.icon, null, tint = if (selected) Color.White else scheme.onSurfaceVariant)
+                        Box(
+                            Modifier.size(32.dp).then(if (selected) Modifier.glow(0.5f, 8.dp, 16.dp) else Modifier),
+                            Alignment.Center,
+                        ) {
+                            Icon(tab.icon, null, tint = if (selected) scheme.primary else scheme.onSurfaceVariant)
                         }
                         Text(
                             stringResource(tab.title), maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -120,11 +129,20 @@ fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit, onNote: () ->
     // Ekrandan kənara çıxmasın
     val minX = -with(density) { (screen.screenWidthDp - 88).dp.toPx() }
     val minY = -with(density) { (screen.screenHeightDp - 260).coerceAtLeast(0).dp.toPx() }
-    Box(Modifier.offset { IntOffset(x.coerceIn(minX, 0f).roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }) {
+    // Buraxılanda ən yaxın kənara (sol və ya sağ) yumşaq yapışır
+    var dragging by remember { mutableStateOf(false) }
+    val shownX by animateFloatAsState(
+        x.coerceIn(minX, 0f), if (dragging) snap() else spring(dampingRatio = 0.7f, stiffness = 400f), label = "fabX",
+    )
+    Box(Modifier.offset { IntOffset(shownX.roundToInt(), y.coerceIn(minY, 0f).roundToInt()) }) {
         Box(
             Modifier.size(60.dp).glow(1.2f, 14.dp).clip(CircleShape).background(GlowBrush)
                 .pointerInput(minX, minY) {
-                    detectDragGestures { change, delta ->
+                    detectDragGestures(
+                        onDragStart = { dragging = true },
+                        onDragEnd = { dragging = false; x = if (x < minX / 2) minX else 0f },
+                        onDragCancel = { dragging = false; x = if (x < minX / 2) minX else 0f },
+                    ) { change, delta ->
                         change.consume()
                         x = (x + delta.x).coerceIn(minX, 0f)
                         y = (y + delta.y).coerceIn(minY, 0f)
@@ -139,7 +157,7 @@ fun AddButton(tab: Tab, onReminder: () -> Unit, onTxn: () -> Unit, onNote: () ->
                     }
                 },
             Alignment.Center,
-        ) { Icon(Icons.Filled.Add, stringResource(R.string.add), Modifier.size(28.dp), Color.White) }
+        ) { Icon(Icons.Filled.Add, stringResource(R.string.add), Modifier.size(28.dp), OnGlow) }
         DropdownMenu(menu, { menu = false }) {
             DropdownMenuItem(
                 { Text(stringResource(R.string.scan_receipt)) }, { menu = false; onScan() },

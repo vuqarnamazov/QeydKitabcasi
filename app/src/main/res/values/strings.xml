@@ -162,6 +162,17 @@
     <string name="voice_income">Added to income: %1$s</string>
     <string name="voice_no_amount">No amount heard. Enter it and save.</string>
     <string name="no_voice">Speech recognition is not available (update the Google app)</string>
+    <string name="snooze_short">10 min later</string>
+    <string name="receipt_total">TOTAL found: %1$s</string>
+    <string name="budget_used">spent</string>
+    <string name="spent">Spent</string>
+    <string name="status_watch" formatted="false">80% alert on</string>
+    <string name="status_near" formatted="false">Over 80%</string>
+    <string name="status_over">Budget exceeded</string>
+    <string name="budget_setup">Set budget</string>
+    <string name="budget_setup_hint">Set a monthly budget to see spending in the ring.</string>
+    <string name="search_notes">Search notes…</string>
+    <string name="voice_example">50 spent market</string>
     <string name="snooze">In 10 minutes</string>
     <string name="channel_ringing">Ringing reminders</string>
     <string name="channel_plain">Reminders</string>

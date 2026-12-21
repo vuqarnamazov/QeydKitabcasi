@@ -8,7 +8,11 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qeyd.kitabcasi.R
 import com.qeyd.kitabcasi.data.Reminder
 import com.qeyd.kitabcasi.domain.Repeat
+import com.qeyd.kitabcasi.ui.cardBorder
 import com.qeyd.kitabcasi.ui.EmptyState
 import com.qeyd.kitabcasi.ui.Loading
 import com.qeyd.kitabcasi.ui.MainViewModel
@@ -107,6 +112,7 @@ fun ReminderCard(item: Reminder, modifier: Modifier, onToggle: ((Boolean) -> Uni
     Card(
         modifier.fillMaxWidth().clickable(onClick = onClick),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+        border = cardBorder(),
     ) {
         Row(
             Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -114,7 +120,7 @@ fun ReminderCard(item: Reminder, modifier: Modifier, onToggle: ((Boolean) -> Uni
         ) {
             Text(
                 timeText(item.time), color = main,
-                style = MaterialTheme.typography.titleLarge.tabular, fontWeight = FontWeight.SemiBold,
+                style = MaterialTheme.typography.headlineMedium.tabular, fontWeight = FontWeight.SemiBold,
             )
             Column(Modifier.weight(1f)) {
                 Text(
@@ -127,6 +133,22 @@ fun ReminderCard(item: Reminder, modifier: Modifier, onToggle: ((Boolean) -> Uni
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = fade),
                 )
+                Row(
+                    Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.MusicNote, null, Modifier.size(14.dp), MaterialTheme.colorScheme.secondary.copy(alpha = fade))
+                    Text(
+                        item.soundName.ifBlank { stringResource(R.string.sound_default) }, Modifier.weight(1f, fill = false),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = fade),
+                    )
+                    Text(
+                        stringResource(R.string.snooze_short),
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary.copy(alpha = fade),
+                    )
+                }
             }
             if (onToggle != null) Switch(item.enabled, onToggle)
         }

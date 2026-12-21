@@ -1,5 +1,6 @@
 package com.qeyd.kitabcasi.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.qeyd.kitabcasi.domain.Repeat
@@ -25,6 +26,8 @@ data class Note(
     val text: String,
     val time: Long,
     val updated: Long = time,
+    /** Səslə deyilibsə, danışığın təxmini müddəti (ms); 0 = yazılıb. */
+    @ColumnInfo(defaultValue = "0") val voiceMs: Long = 0,
 )
 
 enum class TxnType { INCOME, EXPENSE }

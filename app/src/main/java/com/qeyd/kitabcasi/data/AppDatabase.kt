@@ -100,7 +100,14 @@ private val MIGRATION_1_2 = object : Migration(1, 2) {
     }
 }
 
-@Database(entities = [Reminder::class, Txn::class, Note::class], version = 2)
+/** 2.1 -> 2.2: səsli qeydin müddəti. */
+private val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `notes` ADD COLUMN `voiceMs` INTEGER NOT NULL DEFAULT 0")
+    }
+}
+
+@Database(entities = [Reminder::class, Txn::class, Note::class], version = 3)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun reminders(): ReminderDao
     abstract fun txns(): TxnDao
@@ -108,6 +115,6 @@ abstract class AppDatabase : RoomDatabase() {
 
     companion object {
         fun create(context: Context): AppDatabase =
-            Room.databaseBuilder(context, AppDatabase::class.java, "qeyd.db").addMigrations(MIGRATION_1_2).build()
+            Room.databaseBuilder(context, AppDatabase::class.java, "qeyd.db").addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
     }
 }

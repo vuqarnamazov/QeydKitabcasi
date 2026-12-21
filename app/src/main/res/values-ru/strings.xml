@@ -161,6 +161,17 @@
     <string name="voice_income">Добавлено в доходы: %1$s</string>
     <string name="voice_no_amount">Сумма не распознана. Введите её и сохраните.</string>
     <string name="no_voice">Распознавание речи недоступно (обновите приложение Google)</string>
+    <string name="snooze_short">Через 10 мин</string>
+    <string name="receipt_total">ИТОГО найдено: %1$s</string>
+    <string name="budget_used">потрачено</string>
+    <string name="spent">Потрачено</string>
+    <string name="status_watch" formatted="false">Уведомление на 80% включено</string>
+    <string name="status_near" formatted="false">Больше 80%</string>
+    <string name="status_over">Бюджет превышен</string>
+    <string name="budget_setup">Задать бюджет</string>
+    <string name="budget_setup_hint">Задайте бюджет, чтобы видеть расходы на кольце.</string>
+    <string name="search_notes">Поиск в заметках…</string>
+    <string name="voice_example">50 потратил продукты</string>
     <string name="snooze">Через 10 минут</string>
     <string name="channel_ringing">Звучащие напоминания</string>
     <string name="channel_plain">Напоминания</string>

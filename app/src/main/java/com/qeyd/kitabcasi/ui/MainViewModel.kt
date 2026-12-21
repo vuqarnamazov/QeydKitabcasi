@@ -16,6 +16,7 @@ import com.qeyd.kitabcasi.data.Txn
 import com.qeyd.kitabcasi.data.TxnType
 import com.qeyd.kitabcasi.domain.ReceiptTotal
 import com.qeyd.kitabcasi.domain.VoiceParser
+import com.qeyd.kitabcasi.domain.VoiceTxn
 import com.qeyd.kitabcasi.scan.ReceiptScanner
 import com.qeyd.kitabcasi.update.Release
 import com.qeyd.kitabcasi.update.UpdateChecker
@@ -83,6 +84,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val openNoteChannel = Channel<Long>(Channel.BUFFERED)
     val openNote = openNoteChannel.receiveAsFlow()
     var draft: TxnDraft? = null
+
+    /** Son səsli ödənişin necə başa düşüldüyü (önizləmə çipi üçün). */
+    val lastVoice = MutableStateFlow<VoiceTxn?>(null)
 
     init {
         run { repo.restoreSchedules(); repo.cleanupFiles() }
@@ -195,6 +199,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
      */
     fun voiceTxn(text: String) = run {
         val v = VoiceParser.parse(text)
+        lastVoice.value = v
         if (v.amount == null) {
             draft = TxnDraft(null, note = v.title.ifBlank { text }, type = v.type)
             openTxnChannel.trySend(0)
@@ -225,9 +230,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Səsli qeyd: deyilən mətn yeni qeyd kimi yazılır. */
-    fun voiceNote(text: String) = run {
+    fun voiceNote(text: String, durationMs: Long) = run {
         val now = System.currentTimeMillis()
-        val id = repo.saveNote(Note(title = "", text = text.replaceFirstChar { it.uppercase() }, time = now))
+        val id = repo.saveNote(Note(title = "", text = text.replaceFirstChar { it.uppercase() }, time = now, voiceMs = durationMs))
         messageChannel.trySend(UiMessage(R.string.note_saved, actionLabel = R.string.edit) { openNoteChannel.trySend(id) })
     }
 

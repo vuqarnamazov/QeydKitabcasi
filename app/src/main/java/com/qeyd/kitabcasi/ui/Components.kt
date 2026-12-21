@@ -194,7 +194,13 @@ fun <T> ChipRow(
         FilterChip(
             it == selected, { onSelect(it) }, { Text(label(it)) },
             colors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = Color(0xFF3D63E8), selectedLabelColor = Color.White,
+                selectedContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                selectedLabelColor = MaterialTheme.colorScheme.primary,
+            ),
+            border = FilterChipDefaults.filterChipBorder(
+                enabled = true, selected = it == selected,
+                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                selectedBorderColor = MaterialTheme.colorScheme.primary, selectedBorderWidth = 1.5.dp,
             ),
         )
     }
@@ -232,8 +238,13 @@ fun TxnRow(item: Txn, modifier: Modifier = Modifier, showDate: Boolean = false, 
                     MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            // Skandan gələn əməliyyatda tapılan YEKUN göstərilir
+            if (item.receipt.isNotBlank()) Text(
+                stringResource(R.string.receipt_total, money(item.amount)), maxLines = 1,
+                style = MaterialTheme.typography.labelSmall.tabular, color = LocalMoneyColors.current.expense,
+            )
         }
-        if (item.receipt.isNotBlank()) ReceiptImage(item.receipt, 120, Modifier.size(36.dp).clip(MaterialTheme.shapes.small))
+        if (item.receipt.isNotBlank()) ReceiptImage(item.receipt, 120, Modifier.size(40.dp).clip(MaterialTheme.shapes.small))
         Text(
             (if (income) "+" else "−") + money(item.amount), maxLines = 1,
             style = MaterialTheme.typography.bodyLarge.tabular, fontWeight = FontWeight.SemiBold,

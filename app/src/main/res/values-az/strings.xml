@@ -161,6 +161,17 @@
     <string name="voice_income">Gəlirə yazıldı: %1$s</string>
     <string name="voice_no_amount">Məbləğ eşidilmədi. Yazıb saxlayın.</string>
     <string name="no_voice">Telefonda səs tanıma yoxdur (Google tətbiqini yeniləyin)</string>
+    <string name="snooze_short">10 dəq sonra</string>
+    <string name="receipt_total">YEKUN tapıldı: %1$s</string>
+    <string name="budget_used">xərclənib</string>
+    <string name="spent">Xərclənib</string>
+    <string name="status_watch" formatted="false">80% bildiriş aktiv</string>
+    <string name="status_near" formatted="false">80% keçildi</string>
+    <string name="status_over">Büdcə aşılıb</string>
+    <string name="budget_setup">Büdcə təyin et</string>
+    <string name="budget_setup_hint">Aylıq büdcə təyin edin, xərclər halqada görünsün.</string>
+    <string name="search_notes">Qeydlərdə axtar…</string>
+    <string name="voice_example">50 çıxdı market</string>
     <string name="snooze">10 dəqiqə sonra</string>
     <string name="channel_ringing">Çalan xəbərdarlıqlar</string>
     <string name="channel_plain">Xəbərdarlıqlar</string>

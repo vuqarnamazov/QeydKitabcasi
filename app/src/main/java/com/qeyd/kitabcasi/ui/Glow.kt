@@ -35,9 +35,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** İşıqlı düymələrin rəngləri: ağ yazı hər iki rejimdə aydın oxunur. */
-val GlowColor = Color(0xFF4F74FF)
-val GlowBrush = Brush.linearGradient(listOf(Color(0xFF3949AB), Color(0xFF3D63E8)))
+/** Neon vurğu: göy-firuzəyidən bənövşəyiyə. Üstündə tünd yazı aydın oxunur. */
+val GlowColor = NeonCyan
+val GlowBrush = Brush.linearGradient(listOf(NeonCyan, NeonViolet))
+val OnGlow = Color(0xFF0F1115)
 
 /** Elementin ətrafına yumşaq işıq çəkir (bütün Android versiyalarında eyni görünür). */
 fun Modifier.glow(strength: Float = 1f, radius: Dp = 12.dp, corner: Dp = 100.dp, color: Color = GlowColor) = drawBehind {
@@ -52,21 +53,22 @@ fun Modifier.glow(strength: Float = 1f, radius: Dp = 12.dp, corner: Dp = 100.dp,
     }
 }
 
-/** Əsas işıqlı düymə. Basanda işıq güclənir. */
+/** Əsas düymə. İşıq yalnız [glowing] olanda (kritik hallar) yanır. */
 @Composable
 fun GlowButton(
     text: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    glowing: Boolean = false,
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val strength by animateFloatAsState(if (!enabled) 0f else if (pressed) 2f else 1f, label = "glow")
+    val strength by animateFloatAsState(if (!enabled || !glowing) 0f else if (pressed) 2f else 1f, label = "glow")
     val scheme = MaterialTheme.colorScheme
     val shape = CircleShape
-    CompositionLocalProvider(LocalContentColor provides if (enabled) Color.White else scheme.onSurfaceVariant) {
+    CompositionLocalProvider(LocalContentColor provides if (enabled) OnGlow else scheme.onSurfaceVariant) {
         Row(
             modifier.glow(strength).clip(shape)
                 .then(if (enabled) Modifier.background(GlowBrush) else Modifier.background(scheme.surfaceVariant))

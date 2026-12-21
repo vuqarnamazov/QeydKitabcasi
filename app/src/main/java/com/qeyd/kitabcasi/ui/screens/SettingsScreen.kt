@@ -56,6 +56,7 @@ import com.qeyd.kitabcasi.data.Settings
 import com.qeyd.kitabcasi.data.ThemeMode
 import com.qeyd.kitabcasi.domain.amountToInput
 import com.qeyd.kitabcasi.domain.parseAmount
+import com.qeyd.kitabcasi.ui.cardBorder
 import com.qeyd.kitabcasi.ui.MainViewModel
 import com.qeyd.kitabcasi.ui.SectionTitle
 import com.qeyd.kitabcasi.ui.UpdateState
@@ -175,7 +176,7 @@ private fun FragmentActivity.app() = application as com.qeyd.kitabcasi.QeydApp
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
     SectionTitle(title)
-    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) { Column { content() } }
+    Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow), border = cardBorder()) { Column { content() } }
 }
 
 @Composable

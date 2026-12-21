@@ -9,6 +9,7 @@ Xəbərdarlıqlar və şəxsi maliyyə üçün Android tətbiqi (Kotlin, Jetpack
 - **Ödənişlər:** gəlir/xərc, kateqoriya, qeyd, qəbz şəkli, təkrarlanan əməliyyatlar; gün/həftə/ay/il filtri, axtarış, kateqoriya diaqramı
 - **Səsli yazma:** "50 çıxdı market" deyirsiniz: 50 ₼ xərc, başlıq "Market". "gəldi" gəlir deməkdir
 - **Qeydlər:** gündəlik qeydlər, səslə və ya yazaraq
+- **Görünüş "Təmiz Neon":** büdcə halqası, donut diaqram, 2 sütunlu qeydlər
 - **Qəbz skanı:** yekun məbləği telefonun özündə oxuyur və xərclərə yazır; əmin deyilsə, yoxlamaq üçün forma açır
 - **Aylıq büdcə:** 80% və 100%-də bildiriş
 - **PIN və barmaq izi/üz**, açıq/qaranlıq rejim, Azərbaycan/İngilis/Rus dilləri

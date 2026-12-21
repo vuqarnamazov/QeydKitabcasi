@@ -11,8 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.items
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Icon
+import androidx.compose.ui.Alignment
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Mic
@@ -35,15 +42,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.qeyd.kitabcasi.R
 import com.qeyd.kitabcasi.data.Note
+import com.qeyd.kitabcasi.ui.cardBorder
 import com.qeyd.kitabcasi.ui.EmptyState
 import com.qeyd.kitabcasi.ui.GlowButton
 import com.qeyd.kitabcasi.ui.Loading
+import com.qeyd.kitabcasi.ui.NeonViolet
+import com.qeyd.kitabcasi.ui.Waveform
+import com.qeyd.kitabcasi.ui.tabular
 import com.qeyd.kitabcasi.ui.MainViewModel
 import com.qeyd.kitabcasi.ui.dateText
 import com.qeyd.kitabcasi.ui.rememberVoiceInput
 import com.qeyd.kitabcasi.ui.timeText
 
-/** Gündəlik qeydlər: səslə və ya yazaraq. */
+/** Gündəlik qeydlər: 2 sütunlu kartlar, uzunluğa görə hündürlük. */
 @Composable
 fun NotesScreen(vm: MainViewModel, onEdit: (Long) -> Unit) {
     val all = vm.notes.collectAsStateWithLifecycle().value ?: return Loading()
@@ -51,43 +62,57 @@ fun NotesScreen(vm: MainViewModel, onEdit: (Long) -> Unit) {
     val voice = rememberVoiceInput(vm, R.string.voice_note_prompt, vm::voiceNote)
     val shown = all.filter { query.isBlank() || it.title.contains(query, true) || it.text.contains(query, true) }
 
-    LazyColumn(
-        Modifier.fillMaxSize(),
+    LazyVerticalStaggeredGrid(
+        StaggeredGridCells.Fixed(2), Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalItemSpacing = 10.dp, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        item(span = StaggeredGridItemSpan.FullLine) {
+            OutlinedTextField(
+                query, { query = it }, Modifier.fillMaxWidth().padding(top = 8.dp), singleLine = true,
+                shape = MaterialTheme.shapes.medium, placeholder = { Text(stringResource(R.string.search_notes)) },
+                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+            )
+        }
+        item(span = StaggeredGridItemSpan.FullLine) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 GlowButton(stringResource(R.string.voice_note), Modifier.weight(1f), Icons.Outlined.Mic, onClick = voice)
                 GlowButton(stringResource(R.string.new_note), Modifier.weight(1f), Icons.Outlined.EditNote) { onEdit(0) }
             }
         }
-        if (all.isEmpty()) item {
+        if (all.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) {
             EmptyState(Icons.Outlined.EditNote, stringResource(R.string.empty_notes), stringResource(R.string.empty_notes_hint))
-        } else {
-            item { SearchField(query) { query = it } }
-            if (shown.isEmpty()) item { NothingFound() }
-        }
-        items(shown, key = { it.id }) { NoteCard(it, Modifier.animateItem()) { onEdit(it.id) } }
+        } else if (shown.isEmpty()) item(span = StaggeredGridItemSpan.FullLine) { NothingFound() }
+        items(shown, key = { it.id }) { NoteCard(it, maxLines = 8) { onEdit(it.id) } }
     }
 }
 
 @Composable
-fun NoteCard(note: Note, modifier: Modifier = Modifier, onClick: () -> Unit) = Card(
+fun NoteCard(note: Note, modifier: Modifier = Modifier, maxLines: Int = 3, onClick: () -> Unit) = Card(
     modifier.fillMaxWidth().clickable(onClick = onClick),
     colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+    border = cardBorder(),
 ) {
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (note.voiceMs > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.Mic, null, Modifier.size(16.dp), NeonViolet)
+            Waveform(note.id, Modifier.weight(1f).height(22.dp))
+            val sec = note.voiceMs / 1000
+            Text(
+                "%02d:%02d".format(sec / 60, sec % 60), style = MaterialTheme.typography.labelSmall.tabular,
+                color = NeonViolet,
+            )
+        }
         if (note.title.isNotBlank()) Text(
-            note.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis,
+            note.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         if (note.text.isNotBlank()) Text(
-            note.text, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis,
+            note.text, style = MaterialTheme.typography.bodyMedium, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
         )
         Text(
             "${dateText(note.updated, "dMMM")} · ${timeText(note.updated)}",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall.tabular, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
@@ -100,7 +125,7 @@ fun NoteEditor(vm: MainViewModel, id: Long, onClose: () -> Unit) {
     val busy by vm.busy.collectAsStateWithLifecycle()
     var title by rememberSaveable { mutableStateOf(old?.title.orEmpty()) }
     var text by rememberSaveable { mutableStateOf(old?.text.orEmpty()) }
-    val voice = rememberVoiceInput(vm, R.string.voice_note_prompt) { spoken ->
+    val voice = rememberVoiceInput(vm, R.string.voice_note_prompt) { spoken, _ ->
         text = if (text.isBlank()) spoken else "${text.trimEnd()} $spoken"
     }
     BackHandler(onBack = onClose)
@@ -110,7 +135,7 @@ fun NoteEditor(vm: MainViewModel, id: Long, onClose: () -> Unit) {
         onDelete = old?.let { { vm.deleteNote(it); onClose() } },
         onSave = {
             val now = System.currentTimeMillis()
-            vm.saveNote(Note(old?.id ?: 0, title.trim(), text.trim(), old?.time ?: now, now))
+            vm.saveNote(Note(old?.id ?: 0, title.trim(), text.trim(), old?.time ?: now, now, old?.voiceMs ?: 0))
             onClose()
         },
     ) {

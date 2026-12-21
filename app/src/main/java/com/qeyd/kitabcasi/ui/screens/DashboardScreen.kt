@@ -2,6 +2,13 @@ package com.qeyd.kitabcasi.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import com.qeyd.kitabcasi.ui.BudgetRing
+import com.qeyd.kitabcasi.ui.RingLabel
+import com.qeyd.kitabcasi.ui.glow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,6 +43,7 @@ import com.qeyd.kitabcasi.data.Txn
 import com.qeyd.kitabcasi.data.TxnType
 import com.qeyd.kitabcasi.domain.Period
 import com.qeyd.kitabcasi.domain.range
+import com.qeyd.kitabcasi.ui.cardBorder
 import com.qeyd.kitabcasi.ui.EmptyState
 import com.qeyd.kitabcasi.ui.Loading
 import com.qeyd.kitabcasi.ui.LocalMoneyColors
@@ -73,13 +81,18 @@ fun DashboardScreen(
     ) {
         item { PermissionBanner(vm) }
         item {
-            BalanceCard(
+            BudgetOverview(
+                spent = month.total(TxnType.EXPENSE), budget = settings.budget,
                 balance = past.total(TxnType.INCOME) - past.total(TxnType.EXPENSE),
-                income = month.total(TxnType.INCOME),
-                expense = month.total(TxnType.EXPENSE),
-            )
+            ) { onTab(Tab.SETTINGS) }
         }
-        if (settings.budget > 0) item { BudgetCard(month.total(TxnType.EXPENSE), settings.budget) }
+        item {
+            Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val colors = LocalMoneyColors.current
+                MoneyCard(stringResource(R.string.income), "+" + money(month.total(TxnType.INCOME)), colors.income, Modifier.weight(1f))
+                MoneyCard(stringResource(R.string.expense), "−" + money(month.total(TxnType.EXPENSE)), colors.expense, Modifier.weight(1f))
+            }
+        }
 
         if (upcoming.isEmpty() && txns.isEmpty() && notes.isEmpty()) item {
             EmptyState(
@@ -114,32 +127,75 @@ private fun SectionHeader(title: String, onAll: () -> Unit) = Row(verticalAlignm
     TextButton(onAll) { Text(stringResource(R.string.see_all)) }
 }
 
+/** Büdcə halqası və yanında statuslar. Büdcə yoxdursa, təyin etməyə dəvət edir. */
 @Composable
-private fun BalanceCard(balance: Long, income: Long, expense: Long) {
-    // Hər iki rejimdə eyni tünd "cild" rəngi
-    val cover = Color(0xFF303C8C)
-    Card(
-        Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(cover, Color.White),
-    ) {
-        Column(Modifier.padding(20.dp)) {
-            Text(stringResource(R.string.balance), style = MaterialTheme.typography.bodyMedium, color = Color(0xFFD5DAFA))
-            Text(
-                (if (balance < 0) "−" else "") + money(kotlin.math.abs(balance)), maxLines = 1,
-                style = MaterialTheme.typography.headlineLarge.tabular, fontWeight = FontWeight.Bold,
-            )
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                CoverStat(stringResource(R.string.income_month), "+" + money(income), Color(0xFF93E6BB), Modifier.weight(1f))
-                CoverStat(stringResource(R.string.expense_month), "−" + money(expense), Color(0xFFFFC1C5), Modifier.weight(1f))
+private fun BudgetOverview(spent: Long, budget: Long, balance: Long, onSetup: () -> Unit) = Card(
+    Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large,
+    colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow), border = cardBorder(),
+) {
+    val colors = LocalMoneyColors.current
+    val fraction = if (budget > 0) spent.toFloat() / budget else 0f
+    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        BudgetRing(fraction) {
+            RingLabel(if (budget > 0) "${(fraction * 100).toInt()}%" else "—", stringResource(R.string.budget_used))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (budget > 0) {
+                Stat(stringResource(R.string.budget_month), money(budget))
+                Stat(stringResource(R.string.spent), money(spent), if (spent > budget) colors.expense else null)
+                StatusPill(
+                    stringResource(
+                        when {
+                            spent > budget -> R.string.status_over
+                            fraction >= 0.8f -> R.string.status_near
+                            else -> R.string.status_watch
+                        },
+                    ),
+                    when {
+                        spent > budget -> colors.expense
+                        fraction >= 0.8f -> colors.warning
+                        else -> colors.income
+                    },
+                )
+            } else {
+                Text(stringResource(R.string.budget_setup_hint), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onSetup) { Text(stringResource(R.string.budget_setup)) }
             }
+            Stat(stringResource(R.string.balance), (if (balance < 0) "−" else "") + money(kotlin.math.abs(balance)))
         }
     }
 }
 
 @Composable
-private fun CoverStat(label: String, value: String, color: Color, modifier: Modifier) = Column(modifier) {
-    Text(label, style = MaterialTheme.typography.bodySmall, color = Color(0xFFD5DAFA))
-    Text(value, style = MaterialTheme.typography.titleMedium.tabular, color = color, maxLines = 1)
+private fun Stat(label: String, value: String, color: Color? = null) = Column {
+    Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        value, style = MaterialTheme.typography.titleMedium.tabular, fontWeight = FontWeight.SemiBold,
+        color = color ?: MaterialTheme.colorScheme.onSurface, maxLines = 1,
+    )
+}
+
+/** Kiçik status: rəngli nöqtə və mətn. Kritik halda yanır. */
+@Composable
+private fun StatusPill(text: String, color: Color) = Row(
+    Modifier.background(color.copy(alpha = 0.12f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+) {
+    Box(Modifier.size(8.dp).glow(0.8f, 4.dp, color = color).background(color, CircleShape))
+    Text(text, style = MaterialTheme.typography.labelSmall, color = color, maxLines = 2)
+}
+
+@Composable
+private fun MoneyCard(label: String, value: String, color: Color, modifier: Modifier) = Card(
+    modifier, colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow), border = cardBorder(),
+) {
+    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Box(Modifier.size(8.dp).background(color, CircleShape))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Text(value, style = MaterialTheme.typography.titleLarge.tabular, fontWeight = FontWeight.Bold, color = color, maxLines = 1)
+    }
 }
 
 /** Aylıq büdcənin nə qədəri xərclənib. 80%-dən sonra sarı, aşanda qırmızı. */
@@ -156,6 +212,7 @@ fun BudgetCard(spent: Long, budget: Long, modifier: Modifier = Modifier) {
     Card(
         modifier.fillMaxWidth().padding(top = 12.dp),
         colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+        border = cardBorder(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row {

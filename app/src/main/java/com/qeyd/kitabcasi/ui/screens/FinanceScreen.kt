@@ -3,6 +3,10 @@ package com.qeyd.kitabcasi.ui.screens
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import com.qeyd.kitabcasi.domain.VoiceParser
+import com.qeyd.kitabcasi.ui.CategoryPalette
+import com.qeyd.kitabcasi.ui.Donut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,6 +54,7 @@ import com.qeyd.kitabcasi.domain.DateRange
 import com.qeyd.kitabcasi.domain.Period
 import com.qeyd.kitabcasi.domain.amountToInput
 import com.qeyd.kitabcasi.domain.range
+import com.qeyd.kitabcasi.ui.cardBorder
 import com.qeyd.kitabcasi.ui.ChipRow
 import com.qeyd.kitabcasi.ui.EmptyState
 import com.qeyd.kitabcasi.ui.Loading
@@ -70,7 +75,7 @@ import com.qeyd.kitabcasi.ui.tabular
 fun FinanceScreen(vm: MainViewModel, settings: Settings, scanner: PhotoSource, onEdit: (Long) -> Unit) {
     val all = vm.txns.collectAsStateWithLifecycle().value ?: return Loading()
     val busy by vm.busy.collectAsStateWithLifecycle()
-    val voice = rememberVoiceInput(vm, onText = vm::voiceTxn)
+    val voice = rememberVoiceInput(vm) { text, _ -> vm.voiceTxn(text) }
     var period by rememberSaveable { mutableStateOf(Period.MONTH) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var type by rememberSaveable { mutableStateOf<TxnType?>(null) }
@@ -79,6 +84,7 @@ fun FinanceScreen(vm: MainViewModel, settings: Settings, scanner: PhotoSource, o
 
     if (all.isEmpty()) return Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         ScanButtons(scanner, !busy, voice)
+        VoicePreview(vm)
         EmptyState(
             Icons.Outlined.Payments, stringResource(R.string.empty_finance), stringResource(R.string.empty_finance_hint),
             action = stringResource(R.string.new_txn), onAction = { onEdit(0) },
@@ -104,6 +110,7 @@ fun FinanceScreen(vm: MainViewModel, settings: Settings, scanner: PhotoSource, o
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp)) {
         item { ScanButtons(scanner, !busy, voice) }
+        item { VoicePreview(vm) }
         item { SearchField(query) { query = it } }
         item {
             ChipRow(Period.entries, period, { periodName(it) }, Modifier.padding(top = 8.dp)) { period = it; offset = 0 }
@@ -183,6 +190,7 @@ private fun rangeText(period: Period, range: DateRange): String = when (period) 
 private fun TotalsCard(income: Long, expense: Long) = Card(
     Modifier.fillMaxWidth().padding(top = 8.dp),
     colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow),
+        border = cardBorder(),
 ) {
     val colors = LocalMoneyColors.current
     val balance = income - expense
@@ -204,31 +212,53 @@ private fun TotalLine(label: String, value: String, color: Color, bold: Boolean 
 }
 
 /** Kateqoriyalar üzrə üfüqi bar diaqram (ən böyükdən kiçiyə). */
+/** Kateqoriyalar: donut diaqram və yanında faiz siyahısı. */
 @Composable
-private fun CategoryChart(data: List<Pair<String, Long>>) {
-    val total = data.sumOf { it.second }
-    val max = data.first().second.coerceAtLeast(1)
-    var started by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { started = true }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        data.forEach { (key, value) ->
-            val width by animateFloatAsState(if (started) value.toFloat() / max else 0f, tween(500), label = "bar")
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(categoryName(key), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "${value * 100 / total.coerceAtLeast(1)}%", style = MaterialTheme.typography.bodyMedium.tabular,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(money(value), style = MaterialTheme.typography.bodyMedium.tabular, fontWeight = FontWeight.Medium)
-                }
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    Box(
-                        Modifier.fillMaxWidth(width).height(8.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                    )
+private fun CategoryChart(data: List<Pair<String, Long>>) = Card(
+    Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow), border = cardBorder(),
+) {
+    val total = data.sumOf { it.second }.coerceAtLeast(1)
+    val shown = if (data.size <= CategoryPalette.size) data
+    else data.take(CategoryPalette.size - 1) + ("other" to data.drop(CategoryPalette.size - 1).sumOf { it.second })
+    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Donut(shown.mapIndexed { i, (_, v) -> v to CategoryPalette[i] }) {
+            Text(money(total), style = MaterialTheme.typography.labelMedium.tabular, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEachIndexed { i, (key, value) ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(CategoryPalette[i]))
+                    Text(categoryName(key), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+                    Text("${value * 100 / total}%", style = MaterialTheme.typography.bodySmall.tabular, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
+    }
+}
+
+/** Səsli ödənişin necə başa düşüldüyünü göstərən çip: [50 ₼ · Xərc · Market]. */
+@Composable
+private fun VoicePreview(vm: MainViewModel) {
+    val last by vm.lastVoice.collectAsStateWithLifecycle()
+    val example = stringResource(R.string.voice_example)
+    val parsed = last ?: remember(example) { VoiceParser.parse(example) }
+    val colors = LocalMoneyColors.current
+    val type = parsed.type ?: TxnType.EXPENSE
+    val color = if (type == TxnType.INCOME) colors.income else colors.expense
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (last == null) "«$example» → " else "", style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            listOfNotNull(
+                parsed.amount?.let { money(it) } ?: "?",
+                stringResource(if (type == TxnType.INCOME) R.string.income else R.string.expense),
+                parsed.title.takeIf { it.isNotBlank() },
+            ).joinToString(" · "),
+            Modifier.border(1.dp, color.copy(alpha = 0.6f), CircleShape).background(color.copy(alpha = 0.1f), CircleShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium.tabular, color = color, maxLines = 1,
+        )
     }
 }
