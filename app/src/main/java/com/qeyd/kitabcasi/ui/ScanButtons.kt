@@ -56,13 +56,13 @@ fun rememberPhotoSource(vm: MainViewModel, onPhoto: (Uri) -> Unit): PhotoSource 
 fun ScanButtons(source: PhotoSource, enabled: Boolean, onVoice: () -> Unit, modifier: Modifier = Modifier) = Column(
     modifier.padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
 ) {
-    GlowButton(stringResource(R.string.voice_txn), Modifier.fillMaxWidth(), Icons.Outlined.Mic, enabled, onVoice)
+    GlowButton(stringResource(R.string.voice_txn), Modifier.fillMaxWidth(), Icons.Outlined.Mic, enabled, onClick = onVoice)
     Text(
         stringResource(R.string.voice_txn_hint), Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        GlowButton(stringResource(R.string.scan_receipt), Modifier.weight(1.4f), Icons.Outlined.DocumentScanner, enabled, source.camera)
-        GlowButton(stringResource(R.string.gallery), Modifier.weight(1f), Icons.Outlined.PhotoLibrary, enabled, source.gallery)
+        GlowButton(stringResource(R.string.scan_receipt), Modifier.weight(1.4f), Icons.Outlined.DocumentScanner, enabled, onClick = source.camera)
+        GlowButton(stringResource(R.string.gallery), Modifier.weight(1f), Icons.Outlined.PhotoLibrary, enabled, onClick = source.gallery)
     }
 }
