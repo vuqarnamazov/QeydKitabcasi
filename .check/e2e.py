@@ -35,14 +35,22 @@ def seed(pin='',ring=0):
     open('p.xml','w').write(x); adb('push','p.xml','/data/local/tmp/p.xml'); sh('chmod 644 /data/local/tmp/p.xml')
     print(sh(f'run-as {P} sh -c "mkdir -p shared_prefs; cp /data/local/tmp/p.xml shared_prefs/qeyd_store.xml; ls -l shared_prefs"'))
 OLD,NEW=sys.argv[1:3]
-adb('install',OLD); seed(ring=100000); T0=time.time(); adb('install','-r',NEW); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS'); start()
-tap('Ödənişlər',True); tap('Əlavə et'); tap('',cls='android.widget.EditText'); sh('input text 99.5'); sh('input keyevent 4'); tap('Saxla'); sh('input keyevent 3')
-run=lambda: 'AlarmService' in sh(f'dumpsys activity services {P} | grep ServiceRecord')
-def ring(btn):
-    for _ in range(80):
-        if run(): break
-        time.sleep(2)
-    ok('ringing',run()); sh('cmd statusbar expand-notifications'); time.sleep(2); t=time.time(); hit=tap(btn); r=run(); print('sec',time.time()-t); shot('n_'+btn[:3]); ok('button '+btn,hit and not r); sh('cmd statusbar collapse')
-ring('10 dəqiqə sonra'); d=sh(f'dumpsys alarm | grep "tag=.*{P}"'); ok('snoozed alarm','SNOOZED' in d)
-sh('cmd alarm set-time '+str(int(time.time()*1000)+11*60000)); sh('su 0 date @'+str(int(time.time())+11*60)); time.sleep(3)
-ring('Dayandır')
+adb('install',OLD); seed(ring=D); adb('install','-r',NEW); sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS'); sh('logcat -c'); start(); shot('1')
+W,H=map(int,re.findall(r'(\d+)x(\d+)',sh('wm size'))[-1])
+def swipe(a,b,c,d,ms=250): sh(f'input swipe {int(a)} {int(b)} {int(c)} {int(d)} {ms}'); time.sleep(2)
+swipe(W*.8,H*.5,W*.2,H*.5); ok('swipe page','Axtar' in texts() and 'Dərman iç' in texts())
+y=find('Xülasə')[1]; swipe(W*.375,y,W*.62,y,600); ok('drag nav','Qəbzi skan et' in texts()); shot('2')
+a=find('Əlavə et'); swipe(a[0],a[1],a[0]-W*.5,a[1]-H*.2,600); b=find('Əlavə et'); print(a,b); ok('drag fab',b[0]<a[0]-150); shot('3')
+def pick(n):
+    adb('push',f'.check/{n}.jpg',f'/sdcard/Pictures/{n}.jpg'); sh(f'am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/{n}.jpg'); time.sleep(4)
+    tap('Qalereya'); time.sleep(4); ph=[t for t in texts() if t.startswith('Photo taken')]; print(ph); tap(ph[0]) if ph else shot('picker')
+    for _ in range(10):
+        t=texts()
+        if any('yazıldı' in x or x=='Yeni əməliyyat' for x in t): break
+    return t
+t=pick('r1'); ok('scan sure',any('17,00' in x for x in t)); print(t); shot('4')
+ok('expense 214.35',any('214,35' in x for x in texts()))
+t=pick('r2'); print(t); ok('scan unsure opens form','Yeni əməliyyat' in t and '7.40' in t); shot('5'); tap('Saxla'); shot('6'); ok('saved',any('221,75' in x for x in texts()))
+sh('cmd uimode night yes'); time.sleep(3); shot('7')
+print('LOGERR',sh('logcat -d -s AndroidRuntime:E QeydKitabcasi:E')[-3000:])
+sh('ls'); print('SIZE',os.path.getsize(NEW))
