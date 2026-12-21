@@ -140,6 +140,11 @@
     <string name="time_is_up">It is time</string>
     <string name="missed">Missed while the phone was off</string>
     <string name="stop">Stop</string>
+    <string name="scan_receipt">Scan receipt</string>
+    <string name="scan_added">Added to expenses: %1$s</string>
+    <string name="scan_check">No total label found. Check the amount and save.</string>
+    <string name="scan_not_found">Could not read the amount. Enter it yourself.</string>
+    <string name="edit">Edit</string>
     <string name="snooze">In 10 minutes</string>
     <string name="channel_ringing">Ringing reminders</string>
     <string name="channel_plain">Reminders</string>

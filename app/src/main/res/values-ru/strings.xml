@@ -139,6 +139,11 @@
     <string name="time_is_up">Пора</string>
     <string name="missed">Пропущено, пока телефон был выключен</string>
     <string name="stop">Стоп</string>
+    <string name="scan_receipt">Скан чека</string>
+    <string name="scan_added">Добавлено в расходы: %1$s</string>
+    <string name="scan_check">Слово «Итого» не найдено. Проверьте сумму и сохраните.</string>
+    <string name="scan_not_found">Не удалось прочитать сумму. Введите её сами.</string>
+    <string name="edit">Изменить</string>
     <string name="snooze">Через 10 минут</string>
     <string name="channel_ringing">Звучащие напоминания</string>
     <string name="channel_plain">Напоминания</string>

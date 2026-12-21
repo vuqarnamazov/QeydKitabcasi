@@ -54,6 +54,9 @@ class FileStore(private val context: Context) {
         return name
     }
 
+    /** Skan üçün daha iri şəkil: xırda yazılar da oxunsun. */
+    fun loadForScan(uri: Uri): Bitmap = requireNotNull(decode(uri, 2800)) { "Şəkil oxunmadı" }
+
     fun loadReceipt(value: String, maxSize: Int): Bitmap? =
         runCatching { decode(resolve(receipts, value), maxSize) }.getOrNull()
 

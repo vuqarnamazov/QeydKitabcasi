@@ -33,9 +33,9 @@ import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Wallet
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -161,7 +161,7 @@ fun EmptyState(
         hint, Modifier.widthIn(max = 300.dp), textAlign = TextAlign.Center,
         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (action != null) Button(onAction) { Text(action) }
+    if (action != null) GlowButton(action, onClick = onAction)
 }
 
 @Composable
@@ -189,7 +189,15 @@ fun <T> ChipRow(
     horizontalArrangement = Arrangement.spacedBy(8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
-    items.forEach { FilterChip(it == selected, { onSelect(it) }, { Text(label(it)) }) }
+    items.forEach {
+        // İşıqlı seçim: arxa fon parlaq, yazı ağ
+        FilterChip(
+            it == selected, { onSelect(it) }, { Text(label(it)) },
+            colors = FilterChipDefaults.filterChipColors(
+                selectedContainerColor = Color(0xFF3D63E8), selectedLabelColor = Color.White,
+            ),
+        )
+    }
     trailing()
 }
 

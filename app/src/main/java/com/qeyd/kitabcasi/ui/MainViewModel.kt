@@ -9,8 +9,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.qeyd.kitabcasi.R
 import com.qeyd.kitabcasi.app
+import com.qeyd.kitabcasi.data.Categories
 import com.qeyd.kitabcasi.data.Reminder
 import com.qeyd.kitabcasi.data.Txn
+import com.qeyd.kitabcasi.data.TxnType
+import com.qeyd.kitabcasi.domain.ReceiptTotal
+import com.qeyd.kitabcasi.scan.ReceiptScanner
 import com.qeyd.kitabcasi.update.Release
 import com.qeyd.kitabcasi.update.UpdateChecker
 import kotlinx.coroutines.CancellationException
@@ -24,8 +28,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Aşağıda qısa görünən mesaj. [undo] varsa "Geri qaytar" düyməsi çıxır. */
-class UiMessage(@StringRes val text: Int, val undo: (() -> Unit)? = null)
+/** Aşağıda qısa görünən mesaj. [action] varsa yanında [actionLabel] düyməsi çıxır. */
+class UiMessage(
+    @StringRes val text: Int,
+    val arg: Long? = null,
+    @StringRes val actionLabel: Int = R.string.undo,
+    val action: (() -> Unit)? = null,
+)
+
+/** Skan nəticəsi dəqiq olmayanda formaya qabaqcadan yazılan dəyərlər. */
+data class TxnDraft(val amount: Long?, val receipt: String)
 
 data class Permissions(val notifications: Boolean = true, val exactAlarms: Boolean = true)
 
@@ -57,6 +69,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val messageChannel = Channel<UiMessage>(Channel.BUFFERED)
     val messages = messageChannel.receiveAsFlow()
 
+    /** Açılmalı olan əməliyyat forması (0 = yeni). */
+    private val openTxnChannel = Channel<Long>(Channel.BUFFERED)
+    val openTxn = openTxnChannel.receiveAsFlow()
+    var draft: TxnDraft? = null
+
     init {
         run { repo.restoreSchedules(); repo.cleanupFiles() }
         checkUpdate(manual = false)
@@ -82,7 +99,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun message(@StringRes text: Int, undo: (() -> Unit)? = null) {
-        messageChannel.trySend(UiMessage(text, undo))
+        messageChannel.trySend(UiMessage(text, action = undo))
     }
 
     fun refreshPermissions() {
@@ -120,11 +137,47 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         done(file, name)
     }
 
-    fun importReceipt(uri: Uri, done: (String) -> Unit) = runBusy(R.string.error_file) {
-        done(withContext(Dispatchers.IO) { app.files.importReceipt(uri) })
+    // ---- Maliyyə ----
+
+    /**
+     * Qəbzi oxuyur. "YEKUN" tapılsa məbləğ dərhal xərclərə yazılır;
+     * tapılmasa, səhv rəqəm yazılmasın deyə forma açılır və istifadəçi təsdiqləyir.
+     */
+    fun scanReceipt(uri: Uri) = runBusy(R.string.error_file) {
+        val (receipt, total) = withContext(Dispatchers.IO) {
+            app.files.importReceipt(uri) to readTotal(uri)
+        }
+        if (total != null && total.sure) {
+            val id = repo.saveTxn(
+                Txn(
+                    amount = total.amount, type = TxnType.EXPENSE, category = Categories.GENERAL,
+                    receipt = receipt, time = System.currentTimeMillis(),
+                ),
+            )
+            messageChannel.trySend(
+                UiMessage(R.string.scan_added, total.amount, R.string.edit) { openTxnChannel.trySend(id) },
+            )
+        } else {
+            draft = TxnDraft(total?.amount, receipt)
+            openTxnChannel.trySend(0)
+            message(if (total == null) R.string.scan_not_found else R.string.scan_check)
+        }
     }
 
-    // ---- Maliyyə ----
+    /** Formada qəbz əlavə ediləndə: şəkil + tapılan məbləğ. */
+    fun importReceipt(uri: Uri, done: (String, Long?) -> Unit) = runBusy(R.string.error_file) {
+        val (file, total) = withContext(Dispatchers.IO) { app.files.importReceipt(uri) to readTotal(uri) }
+        done(file, total?.amount)
+    }
+
+    private suspend fun readTotal(uri: Uri): ReceiptTotal? = try {
+        ReceiptScanner.scan(app.files.loadForScan(uri))
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e("QeydKitabcasi", "Qəbz oxunmadı", e)
+        null
+    }
 
     fun saveTxn(item: Txn) = run { repo.saveTxn(item) }
     fun deleteTxn(item: Txn) = run {
