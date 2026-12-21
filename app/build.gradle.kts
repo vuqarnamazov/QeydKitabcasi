@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("androidx.room")
 }
 
 // İmza açarı mühit dəyişənlərindən oxunur (GitHub Secrets). Açar heç vaxt repoya yazılmır.
@@ -53,9 +54,9 @@ android {
     }
 }
 
-ksp {
+room {
     // Baza sxemi saxlanılır ki, gələcək versiyalarda miqrasiya yazmaq mümkün olsun
-    arg("room.schemaLocation", "$projectDir/schemas")
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
