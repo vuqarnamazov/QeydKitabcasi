@@ -19,8 +19,6 @@ android {
         targetSdk = 34
         versionCode = 5
         versionName = "2.0"
-        // Mətn oxuma kitabxanası hər prosessor üçün yer tutur; yalnız lazım olanlar saxlanılır
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     signingConfigs {
@@ -76,8 +74,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // Qəbzdəki mətni telefonda oxuyur (internetsiz)
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Qəbzdəki mətni telefonda oxuyur. Model Google Play xidmətlərindən gəlir, APK kiçik qalır
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")

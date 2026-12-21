@@ -31,6 +31,12 @@ class ReceiptParserTest {
 
     @Test fun `mebleg novbeti setirdedir`() = assertEquals(sure(123456), scan("TOTAL", "1 234,56"))
 
+    @Test fun `yekun meblegi ayri setire dusse EDV goturulmur`() =
+        assertEquals(sure(1700), scan("Alma|4.50", "YEKUN MƏBLƏĞ", "17.00", "9DV 18%|2.59", "Nağd|20.00"))
+
+    @Test fun `yekun setrinde mebleg yoxdursa novbeti sozlu setir goturulmur`() =
+        assertEquals(ReceiptTotal(450, false), scan("Alma|4.50", "YEKUN MƏBLƏĞ", "aDV 18%|2.59"))
+
     @Test fun `rusca qebz`() = assertEquals(sure(9900), scan("HTOrO|=99.00"))
 
     @Test fun `acar soz yoxdursa emin deyil`() = assertEquals(ReceiptTotal(740, false), scan("Kofe|3.20", "Keks|7.40", "21.12.2026"))

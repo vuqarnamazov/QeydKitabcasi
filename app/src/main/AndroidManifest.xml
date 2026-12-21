@@ -21,6 +21,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.QeydKitabcasi">
 
+        <!-- Mətn oxuma modeli tətbiq quraşdırılanda əvvəlcədən yüklənsin -->
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
