@@ -616,7 +616,7 @@ fun AddFinanceDialog(context: Context, onDismiss: () -> Unit, onSaved: () -> Uni
     )
 }
 
-private const val APP_VERSION = "1.2"
+private const val APP_VERSION = "1.3"
 private const val GITHUB_REPO = "vuqarnamazov/QeydKitabcasi"
 
 suspend fun fetchLatestRelease(): Pair<String, String>? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
